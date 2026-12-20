@@ -9,14 +9,14 @@ export const roundIdSchema = z
 
 const roundTitleSchema = z.preprocess(
     (value) => {
-      if (
-          typeof value === "string" &&
-          value.trim() === ""
-      ) {
-        return undefined;
-      }
+        if (
+            typeof value === "string" &&
+            value.trim() === ""
+        ) {
+            return undefined;
+        }
 
-      return value;
+        return value;
     },
     z
         .string()
@@ -28,17 +28,34 @@ const roundTitleSchema = z.preprocess(
 );
 
 export const createRoundSchema = z.object({
-  title: roundTitleSchema,
+    title: roundTitleSchema,
+});
+
+export const updateRoundTitleSchema = z.object({
+    roundId: roundIdSchema,
+    title: roundTitleSchema,
 });
 
 export const completeRoundSchema = z.object({
-  roundId: roundIdSchema,
+    roundId: roundIdSchema,
+});
+
+export const reopenRoundSchema = z.object({
+    roundId: roundIdSchema,
 });
 
 export type CreateRoundInput = z.infer<
     typeof createRoundSchema
 >;
 
+export type UpdateRoundTitleInput = z.infer<
+    typeof updateRoundTitleSchema
+>;
+
 export type CompleteRoundInput = z.infer<
     typeof completeRoundSchema
+>;
+
+export type ReopenRoundInput = z.infer<
+    typeof reopenRoundSchema
 >;

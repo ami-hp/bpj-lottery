@@ -26,9 +26,10 @@ export const roundRepository = {
     return prisma.round.findUnique({
       where: { id },
       include: {
+        ...includeSpinCount,
         spins: {
           orderBy: {
-            wonAt: "desc",
+            wonAt: "asc",
           },
         },
       },
@@ -54,6 +55,20 @@ export const roundRepository = {
     });
   },
 
+  updateTitleInTransaction(
+      tx: PrismaTransaction,
+      id: string,
+      title?: string
+  ) {
+    return tx.round.update({
+      where: { id },
+      data: {
+        title: title ?? null,
+      },
+      include: includeSpinCount,
+    });
+  },
+
   completeInTransaction(
       tx: PrismaTransaction,
       id: string,
@@ -64,6 +79,20 @@ export const roundRepository = {
       data: {
         status: "COMPLETED",
         completedAt,
+      },
+      include: includeSpinCount,
+    });
+  },
+
+  reopenInTransaction(
+      tx: PrismaTransaction,
+      id: string
+  ) {
+    return tx.round.update({
+      where: { id },
+      data: {
+        status: "ACTIVE",
+        completedAt: null,
       },
       include: includeSpinCount,
     });

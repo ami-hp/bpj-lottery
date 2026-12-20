@@ -84,6 +84,7 @@ export async function updateSpinDrinkAction(
         const spin = await updateSpinDrink(parsed.data);
 
         revalidatePath("/");
+        revalidatePath("/participants");
         revalidatePath("/rounds");
         revalidatePath(`/rounds/${spin.roundId}`);
         revalidatePath("/history");

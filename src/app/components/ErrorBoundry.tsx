@@ -1,41 +1,44 @@
 
+"use client";
+
 import { ErrorBoundary } from "react-error-boundary";
 import type { FallbackProps } from "react-error-boundary";
-import {ReactNode} from "react";
+import type { ReactNode } from "react";
 
 function ErrorFallback({
-                         error,
-                         resetErrorBoundary,
+                           resetErrorBoundary,
                        }: FallbackProps) {
-  return (
-      <div role="alert">
-        <h2>Something went wrong.</h2>
+    return (
+        <div role="alert">
+            <h2>Something went wrong.</h2>
 
-        {/*<pre>{error?.message ?? ""}</pre>*/}
+            <p>
+                An unexpected error occurred. Please try again.
+            </p>
 
-        <button onClick={resetErrorBoundary}>
-          Try again
-        </button>
-      </div>
-  );
+            <button onClick={resetErrorBoundary}>
+                Try again
+            </button>
+        </div>
+    );
 }
 
 interface AppErrorBoundaryProps {
-  children: ReactNode;
+    children: ReactNode;
 }
 
 export function AppErrorBoundary({
-                                   children,
+                                     children,
                                  }: AppErrorBoundaryProps) {
-  return (
-      <ErrorBoundary
-          FallbackComponent={ErrorFallback}
-          onError={(error, info) => {
-            console.error("React rendering error:", error);
-            console.error("Component stack:", info.componentStack);
-          }}
-      >
-        {children}
-      </ErrorBoundary>
-  );
+    return (
+        <ErrorBoundary
+            FallbackComponent={ErrorFallback}
+            onError={(error, info) => {
+                console.error("React rendering error:", error);
+                console.error("Component stack:", info.componentStack);
+            }}
+        >
+            {children}
+        </ErrorBoundary>
+    );
 }

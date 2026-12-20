@@ -1,20 +1,40 @@
-import type { Metadata } from "next";
-import { Disc3 } from "lucide-react";
 
-import { FeaturePlaceholder } from
-        "@/components/layout/feature-placeholder";
+import type { Metadata } from "next";
+
+import { RoundManager } from
+        "@/features/rounds/components/round-manager";
+
+import { listRounds } from
+        "@/features/rounds/services/round.service";
+
+import type {
+    RoundDTO,
+} from "@/features/rounds/types/round.types";
 
 export const metadata: Metadata = {
     title: "Rounds",
 };
 
-export default function RoundsPage() {
+export default async function RoundsPage() {
+    const records = await listRounds();
+
+    const rounds: RoundDTO[] = records.map((round) => ({
+        id: round.id,
+        title: round.title,
+        status: round.status,
+        createdAt: round.createdAt.toISOString(),
+        completedAt: round.completedAt?.toISOString() ?? null,
+        spinCount: round._count.spins,
+    }));
+
+    // Reset the manager's local filters and form state when
+    // its underlying server snapshot changes.
+    const roundsVersion = JSON.stringify(rounds);
+
     return (
-        <FeaturePlaceholder
-            icon={Disc3}
-            title="Every round has a story."
-            description="Create lottery rounds, organize multiple spins, and manage when a round is completed."
-            nextStep="Step 6 — Round Management"
+        <RoundManager
+            key={roundsVersion}
+            initialRounds={rounds}
         />
     );
 }

@@ -10,3 +10,13 @@ export interface RoundDTO {
   spinCount: number;
 }
 
+export interface RoundSpinDTO {
+  id: string;
+  winnerName: string;
+  drinkName: string | null;
+  wonAt: string;
+}
+
+export interface RoundDetailDTO extends RoundDTO {
+  spins: RoundSpinDTO[];
+}

@@ -5,12 +5,16 @@ import { revalidatePath } from "next/cache";
 
 import {
     createRound,
+    renameRound,
     completeRound,
+    reopenRound,
 } from "@/features/rounds/services/round.service";
 
 import {
     createRoundSchema,
+    updateRoundTitleSchema,
     completeRoundSchema,
+    reopenRoundSchema,
 } from "@/features/rounds/schemas/round.schema";
 
 import type {
@@ -30,9 +34,7 @@ type RoundRecord = Awaited<
     ReturnType<typeof createRound>
 >;
 
-function toRoundDTO(
-    round: RoundRecord
-): RoundDTO {
+function toRoundDTO(round: RoundRecord): RoundDTO {
     return {
         id: round.id,
         title: round.title,
@@ -41,6 +43,15 @@ function toRoundDTO(
         completedAt: round.completedAt?.toISOString() ?? null,
         spinCount: round._count.spins,
     };
+}
+
+function revalidateRoundPages(roundId?: string) {
+    revalidatePath("/");
+    revalidatePath("/rounds");
+
+    if (roundId) {
+        revalidatePath(`/rounds/${roundId}`);
+    }
 }
 
 export async function createRoundAction(
@@ -55,8 +66,31 @@ export async function createRoundAction(
     try {
         const round = await createRound(parsed.data);
 
-        revalidatePath("/");
-        revalidatePath("/rounds");
+        revalidateRoundPages(round.id);
+
+        return {
+            ok: true,
+            data: toRoundDTO(round),
+        };
+    } catch (error) {
+        return actionFailure(error);
+    }
+}
+
+export async function updateRoundTitleAction(
+    input: unknown
+): Promise<ActionResult<RoundDTO>> {
+    const parsed = updateRoundTitleSchema.safeParse(input);
+
+    if (!parsed.success) {
+        return invalidInput(parsed.error.issues);
+    }
+
+    try {
+        const round = await renameRound(parsed.data);
+
+        revalidateRoundPages(round.id);
+        revalidatePath("/history");
 
         return {
             ok: true,
@@ -79,9 +113,32 @@ export async function completeRoundAction(
     try {
         const round = await completeRound(parsed.data.roundId);
 
-        revalidatePath("/");
-        revalidatePath("/rounds");
-        revalidatePath(`/rounds/${round.id}`);
+        revalidateRoundPages(round.id);
+        revalidatePath("/history");
+        revalidatePath("/statistics");
+
+        return {
+            ok: true,
+            data: toRoundDTO(round),
+        };
+    } catch (error) {
+        return actionFailure(error);
+    }
+}
+
+export async function reopenRoundAction(
+    input: unknown
+): Promise<ActionResult<RoundDTO>> {
+    const parsed = reopenRoundSchema.safeParse(input);
+
+    if (!parsed.success) {
+        return invalidInput(parsed.error.issues);
+    }
+
+    try {
+        const round = await reopenRound(parsed.data.roundId);
+
+        revalidateRoundPages(round.id);
         revalidatePath("/history");
         revalidatePath("/statistics");
 
