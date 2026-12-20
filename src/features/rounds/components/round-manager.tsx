@@ -47,17 +47,6 @@ function formatDate(value: string): string {
     }).format(new Date(value));
 }
 
-function getRoundTitle(
-    round: RoundDTO,
-    index?: number
-): string {
-    return round.title?.trim() || (
-        index === undefined
-            ? "Untitled round"
-            : `Round ${index + 1}`
-    );
-}
-
 export function RoundManager({
                                  initialRounds,
                              }: RoundManagerProps) {

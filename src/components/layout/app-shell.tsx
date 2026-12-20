@@ -9,6 +9,7 @@ import {
   ChartNoAxesCombined,
   CircleDot,
   Disc3,
+  Dices,
   History,
   LayoutDashboard,
   Laptop,
@@ -33,6 +34,11 @@ const navigationItems: NavigationItem[] = [
     label: "Dashboard",
     href: "/",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Lottery",
+    href: "/spin",
+    icon: Dices,
   },
   {
     label: "Participants",
@@ -75,7 +81,9 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({
+                           children,
+                         }: AppShellProps) {
   const pathname = usePathname();
 
   const [mobileNavOpen, setMobileNavOpen] =
@@ -90,7 +98,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
       <div className="min-h-screen bg-background">
 
-        {/* Mobile navigation backdrop */}
+        {/* Mobile backdrop */}
 
         {mobileNavOpen && (
             <button
@@ -112,6 +120,7 @@ export function AppShell({ children }: AppShellProps) {
                     : "-translate-x-full"
             )}
         >
+
           {/* Brand */}
 
           <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-border px-6">
@@ -121,6 +130,7 @@ export function AppShell({ children }: AppShellProps) {
                 onClick={closeMobileNavigation}
                 className="flex items-center gap-3"
             >
+
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Disc3 size={23} strokeWidth={2} />
             </span>
@@ -129,6 +139,7 @@ export function AppShell({ children }: AppShellProps) {
               Weekly
               <span className="text-primary">Spin</span>
             </span>
+
             </Link>
 
             <button
@@ -172,6 +183,7 @@ export function AppShell({ children }: AppShellProps) {
                               : "text-muted hover:bg-surface-hover hover:text-foreground"
                       )}
                   >
+
                     <Icon
                         size={19}
                         strokeWidth={1.8}
@@ -188,19 +200,21 @@ export function AppShell({ children }: AppShellProps) {
                     {isActive && (
                         <span className="ml-auto size-1.5 rounded-full bg-primary" />
                     )}
+
                   </Link>
               );
             })}
 
           </nav>
 
-          {/* Local workspace information */}
+          {/* Workspace information */}
 
           <div className="border-t border-border p-4">
 
             <div className="rounded-xl border border-border bg-surface-elevated p-3">
 
               <div className="mb-2 flex items-center gap-2">
+
               <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Laptop size={16} />
               </span>
@@ -208,6 +222,7 @@ export function AppShell({ children }: AppShellProps) {
                 <span className="text-xs font-semibold text-foreground">
                 Personal workspace
               </span>
+
               </div>
 
               <p className="text-[11px] leading-5 text-muted">
@@ -261,11 +276,13 @@ export function AppShell({ children }: AppShellProps) {
             <div className="flex items-center gap-3">
 
               <div className="hidden items-center gap-2 rounded-full border border-border bg-surface px-3 py-2 sm:flex">
+
                 <span className="size-1.5 rounded-full bg-primary" />
 
                 <span className="text-[11px] font-medium text-muted">
                 Local workspace
               </span>
+
               </div>
 
               <Link
@@ -273,19 +290,22 @@ export function AppShell({ children }: AppShellProps) {
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary-strong sm:px-4 sm:text-sm"
               >
                 <Plus size={17} />
+
                 <span className="hidden sm:inline">
                 New round
               </span>
+
                 <span className="sm:hidden">
                 New
               </span>
+
               </Link>
 
             </div>
 
           </header>
 
-          {/* Page content */}
+          {/* Route content */}
 
           <main className="page-container min-h-[calc(100vh-76px)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {children}

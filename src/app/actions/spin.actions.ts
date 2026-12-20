@@ -44,6 +44,16 @@ function toSpinDTO(spin: SpinRecord): SpinDTO {
     };
 }
 
+function revalidateSpinPages(roundId: string) {
+    revalidatePath("/");
+    revalidatePath("/spin");
+    revalidatePath("/participants");
+    revalidatePath("/rounds");
+    revalidatePath(`/rounds/${roundId}`);
+    revalidatePath("/history");
+    revalidatePath("/statistics");
+}
+
 export async function createRandomSpinAction(
     input: unknown
 ): Promise<ActionResult<SpinDTO>> {
@@ -56,11 +66,7 @@ export async function createRandomSpinAction(
     try {
         const spin = await createRandomSpin(parsed.data);
 
-        revalidatePath("/");
-        revalidatePath("/rounds");
-        revalidatePath(`/rounds/${spin.roundId}`);
-        revalidatePath("/history");
-        revalidatePath("/statistics");
+        revalidateSpinPages(spin.roundId);
 
         return {
             ok: true,
@@ -83,12 +89,7 @@ export async function updateSpinDrinkAction(
     try {
         const spin = await updateSpinDrink(parsed.data);
 
-        revalidatePath("/");
-        revalidatePath("/participants");
-        revalidatePath("/rounds");
-        revalidatePath(`/rounds/${spin.roundId}`);
-        revalidatePath("/history");
-        revalidatePath("/statistics");
+        revalidateSpinPages(spin.roundId);
 
         return {
             ok: true,
