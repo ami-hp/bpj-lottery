@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Weekly Spin
 
-## Getting Started
+Weekly Spin is a personal lottery app for group draws. Manage participants, create rounds, spin to choose who treats the group, and review past results and statistics.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js `20.19+`, `22.12+`, or `24+` (npm is included with Node.js).
+- Git, to clone the repository.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app uses SQLite, so you do not need to install or run a separate database server.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Visual Studio SDK (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Weekly Spin does not require Visual Studio or the Visual Studio SDK. If you need the SDK for other development, update Visual Studio from **Visual Studio Installer**: open the Installer, choose **Update** for your Visual Studio installation, and follow the prompts. To add or repair the SDK component, choose **More > Modify**, open **Individual components**, search for **Visual Studio SDK**, select it, and choose **Modify**.
 
-## Learn More
+## Run locally
 
-To learn more about Next.js, take a look at the following resources:
+1. Replace the placeholders with your GitHub username and repository name, then clone the repository:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+   cd YOUR_REPOSITORY
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. Install the dependencies:
 
-## Deploy on Vercel
+   ```bash
+   npm ci
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Create a `.env` file in the project root with the SQLite database location:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```dotenv
+   DATABASE_URL="file:./dev.db"
+   ```
+
+   The app uses UTC by default. To choose another [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), add an optional setting such as `APP_TIME_ZONE="America/New_York"` to the same file.
+
+4. Generate the Prisma client and apply the database migrations:
+
+   ```bash
+   npm run db:generate
+   npm run db:migrate
+   ```
+
+5. (Optional) Add five demo participants:
+
+   ```bash
+   npm run db:seed
+   ```
+
+6. Start the development server on your computer:
+
+   ```bash
+   npx next dev --hostname localhost
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000). Stop the server with `Ctrl+C`.
+
+> The `dev` and `start` npm scripts in `package.json` currently bind to the private IP address `192.168.50.199`. The command above uses `localhost` instead, so it works without that particular network address.
+
+## Useful commands
+
+| Command | Description |
+| --- | --- |
+| `npm run typecheck` | Check TypeScript types. |
+| `npm run lint` | Run ESLint. |
+| `npm run build` | Create a production build. |
+| `npx next start --hostname localhost` | Run the production build locally after `npm run build`. |
+| `npm run db:studio` | Open Prisma Studio to view and edit local database records. |
+
+The SQLite database is stored in `dev.db`; keep a copy if you need to preserve local data. The seed command is for development only and refuses to run when `NODE_ENV` is set to `production`.

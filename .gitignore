@@ -4,6 +4,7 @@
 .claude/
 .windsurf/
 .idea/
+.junie/
 
 # dependencies
 /node_modules
