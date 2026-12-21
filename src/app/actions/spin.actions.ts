@@ -1,4 +1,3 @@
-
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -15,11 +14,11 @@ import {
 
 import type {
     SpinDTO,
+    SpinResultDTO,
 } from "@/features/spins/types/spin.types";
 
-import type {
-    ActionResult,
-} from "@/lib/action-result";
+import type { ActionResult } from
+        "@/lib/action-result";
 
 import {
     actionFailure,
@@ -27,7 +26,7 @@ import {
 } from "@/lib/action-utils";
 
 type SpinRecord = Awaited<
-    ReturnType<typeof createRandomSpin>
+    ReturnType<typeof updateSpinDrink>
 >;
 
 function toSpinDTO(spin: SpinRecord): SpinDTO {
@@ -56,7 +55,7 @@ function revalidateSpinPages(roundId: string) {
 
 export async function createRandomSpinAction(
     input: unknown
-): Promise<ActionResult<SpinDTO>> {
+): Promise<ActionResult<SpinResultDTO>> {
     const parsed = createSpinSchema.safeParse(input);
 
     if (!parsed.success) {
@@ -70,7 +69,11 @@ export async function createRandomSpinAction(
 
         return {
             ok: true,
-            data: toSpinDTO(spin),
+
+            data: {
+                ...toSpinDTO(spin),
+                eligibleParticipants: spin.eligibleParticipants,
+            },
         };
     } catch (error) {
         return actionFailure(error);
@@ -80,7 +83,9 @@ export async function createRandomSpinAction(
 export async function updateSpinDrinkAction(
     input: unknown
 ): Promise<ActionResult<SpinDTO>> {
-    const parsed = updateSpinDrinkSchema.safeParse(input);
+    const parsed = updateSpinDrinkSchema.safeParse(
+        input
+    );
 
     if (!parsed.success) {
         return invalidInput(parsed.error.issues);

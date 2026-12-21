@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import { randomInt } from "node:crypto";
@@ -20,7 +19,9 @@ import type {
     UpdateSpinDrinkInput,
 } from "@/features/spins/schemas/spin.schema";
 
-function getDatabaseErrorCode(error: unknown): string | undefined {
+function getDatabaseErrorCode(
+    error: unknown
+): string | undefined {
     if (
         typeof error === "object" &&
         error !== null &&
@@ -39,7 +40,6 @@ export async function createRandomSpin(
     try {
         return await prisma.$transaction(
             async (tx) => {
-                // 1. Check whether this request was already processed.
                 const existingSpin =
                     await spinRepository.findByRequestIdInTransaction(
                         tx,
@@ -54,10 +54,12 @@ export async function createRandomSpin(
                         );
                     }
 
-                    return existingSpin;
+                    return {
+                        ...existingSpin,
+                        eligibleParticipants: null,
+                    };
                 }
 
-                // 2. Verify that the round exists.
                 const round =
                     await roundRepository.findByIdInTransaction(
                         tx,
@@ -71,7 +73,6 @@ export async function createRandomSpin(
                     );
                 }
 
-                // 3. Do not allow spins in completed rounds.
                 if (round.status !== "ACTIVE") {
                     throw new AppError(
                         "INVALID_STATE",
@@ -79,7 +80,6 @@ export async function createRandomSpin(
                     );
                 }
 
-                // 4. Retrieve eligible participants.
                 const participants =
                     await participantRepository.findActiveForSpin(tx);
 
@@ -90,21 +90,24 @@ export async function createRandomSpin(
                     );
                 }
 
-                // 5. Select the winner using cryptographic randomness.
-                const winnerIndex = randomInt(0, participants.length);
-                const winner = participants[winnerIndex];
+                const winner =
+                    participants[randomInt(participants.length)];
 
-                if (!winner) {
-                    throw new Error("Winner selection failed.");
-                }
+                const spin =
+                    await spinRepository.createInTransaction(
+                        tx,
+                        {
+                            requestId: input.requestId,
+                            roundId: input.roundId,
+                            participantId: winner.id,
+                            winnerName: winner.name,
+                        }
+                    );
 
-                // 6. Persist the result.
-                return spinRepository.createInTransaction(tx, {
-                    requestId: input.requestId,
-                    roundId: input.roundId,
-                    participantId: winner.id,
-                    winnerName: winner.name,
-                });
+                return {
+                    ...spin,
+                    eligibleParticipants: participants,
+                };
             },
             {
                 maxWait: 5000,
@@ -112,14 +115,17 @@ export async function createRandomSpin(
             }
         );
     } catch (error) {
-        // A concurrent retry may have inserted the same request ID.
-        // Return its original result instead of creating another spin.
         if (getDatabaseErrorCode(error) === "P2002") {
             const existingSpin =
-                await spinRepository.findByRequestId(input.requestId);
+                await spinRepository.findByRequestId(
+                    input.requestId
+                );
 
             if (existingSpin?.roundId === input.roundId) {
-                return existingSpin;
+                return {
+                    ...existingSpin,
+                    eligibleParticipants: null,
+                };
             }
 
             if (existingSpin) {
@@ -144,10 +150,9 @@ export async function updateSpinDrink(
 }
 
 export async function listRecentSpins(limit = 50) {
-    const safeLimit = Math.min(
-        Math.max(Math.trunc(limit), 1),
-        100
-    );
+    const safeLimit = Number.isFinite(limit)
+        ? Math.min(Math.max(Math.trunc(limit), 1), 100)
+        : 50;
 
     return spinRepository.findRecent(safeLimit);
 }

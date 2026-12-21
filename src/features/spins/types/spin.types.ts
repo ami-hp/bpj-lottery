@@ -1,3 +1,7 @@
+export interface WheelParticipant {
+  id: string;
+  name: string;
+}
 
 export interface SpinDTO {
   id: string;
@@ -9,4 +13,8 @@ export interface SpinDTO {
   wonAt: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SpinResultDTO extends SpinDTO {
+  eligibleParticipants: WheelParticipant[] | null;
 }

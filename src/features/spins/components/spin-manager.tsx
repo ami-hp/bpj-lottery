@@ -1,20 +1,22 @@
-
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from "react";
+
 import type { FormEvent } from "react";
 
+import Link from "next/link";
+
 import {
-    AnimatePresence,
     motion,
     useReducedMotion,
 } from "motion/react";
 
 import {
     ArrowRight,
-    CheckCircle2,
     Coffee,
     Dices,
     LoaderCircle,
@@ -32,15 +34,24 @@ import {
 
 import type {
     SpinDTO,
+    WheelParticipant,
 } from "@/features/spins/types/spin.types";
 
-import type {
-    WheelParticipant,
-} from "@/features/spins/components/lottery-wheel";
+import { LotteryWheel } from
+        "@/features/spins/components/lottery-wheel";
+
+import { getTargetRotation } from
+        "@/features/spins/utils/wheel-rotation";
 
 import {
-    LotteryWheel,
-} from "@/features/spins/components/lottery-wheel";
+    clearPendingSpin,
+    getPendingSnapshot,
+    getServerPendingSnapshot,
+    parsePendingSpin,
+    readPendingSpin,
+    subscribeToPendingSpin,
+    writePendingSpin,
+} from "@/features/spins/utils/pending-spin";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,46 +79,51 @@ const confettiColors = [
     "#D8B4FE",
 ];
 
-function getTargetRotation(
-    currentRotation: number,
-    winnerIndex: number,
-    participantCount: number
-): number {
-    const segmentAngle = 360 / participantCount;
+function createRequestId(): string {
+    const cryptoApi = globalThis.crypto;
 
-    // The wheel starts at -90 degrees.
-    // We need the center of the selected segment
-    // to align with the fixed pointer at the top.
-    const segmentCenterOffset =
-        (winnerIndex + 0.5) * segmentAngle;
+    // Use the native implementation when available.
+    if (typeof cryptoApi.randomUUID === "function") {
+        return cryptoApi.randomUUID();
+    }
 
-    const targetModulo =
-        (360 - (segmentCenterOffset % 360)) % 360;
+    // Fallback for HTTP environments outside localhost.
+    const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
 
-    const currentModulo =
-        ((currentRotation % 360) + 360) % 360;
+    // Set UUID version 4.
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
 
-    const alignment =
-        (targetModulo - currentModulo + 360) % 360;
+    // Set RFC 4122 variant.
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
-    // Extra turns only affect the visual animation.
-    // They never influence winner selection.
-    const extraTurns = 5 + Math.floor(Math.random() * 3);
+    const hex = Array.from(bytes, (byte) =>
+        byte.toString(16).padStart(2, "0")
+    ).join("");
 
-    return (
-        currentRotation +
-        extraTurns * 360 +
-        alignment
-    );
+    return [
+        hex.slice(0, 8),
+        hex.slice(8, 12),
+        hex.slice(12, 16),
+        hex.slice(16, 20),
+        hex.slice(20, 32),
+    ].join("-");
 }
 
 export function SpinManager({
                                 participants,
                                 rounds,
                             }: SpinManagerProps) {
-    const router = useRouter();
+    const reducedMotion = useReducedMotion();
 
-    const prefersReducedMotion = useReducedMotion();
+    const pendingSnapshot = useSyncExternalStore(
+        subscribeToPendingSpin,
+        getPendingSnapshot,
+        getServerPendingSnapshot
+    );
+
+    const pendingSpin = parsePendingSpin(
+        pendingSnapshot
+    );
 
     const [selectedRoundId, setSelectedRoundId] =
         useState(rounds[0]?.id ?? "");
@@ -115,143 +131,185 @@ export function SpinManager({
     const [phase, setPhase] =
         useState<SpinPhase>("IDLE");
 
-    const [wheelRotation, setWheelRotation] =
-        useState(0);
-
     const [winner, setWinner] =
         useState<SpinDTO | null>(null);
 
+    const [rotation, setRotation] = useState(0);
+
+    const [wheelRoster, setWheelRoster] =
+        useState<WheelParticipant[] | null>(null);
+
+    const [recovered, setRecovered] =
+        useState(false);
+
     const [drinkName, setDrinkName] = useState("");
 
-    const [isSavingDrink, setIsSavingDrink] =
+    const [savingDrink, setSavingDrink] =
         useState(false);
 
-    const [requestFailed, setRequestFailed] =
-        useState(false);
+    const spinLock = useRef(false);
+    const drinkLock = useRef(false);
 
-    // Keep the same request ID for retries of the same
-    // logical spin, even if the request times out.
-    const pendingRequestIds = useRef(
-        new Map<string, string>()
-    );
+    const selectedRound =
+        rounds.find(
+            (round) => round.id === selectedRoundId
+        ) ?? rounds[0];
 
     const isBusy =
         phase === "SAVING" ||
-        phase === "SPINNING";
-
-    const selectedRound = rounds.find(
-        (round) => round.id === selectedRoundId
-    );
+        phase === "SPINNING" ||
+        savingDrink;
 
     const canSpin =
-        selectedRound !== undefined &&
-        participants.length > 0 &&
-        !isBusy;
+        !isBusy &&
+        (
+            pendingSpin !== null ||
+            (
+                selectedRound !== undefined &&
+                participants.length > 0
+            )
+        );
 
-    function handleRoundChange(value: string) {
-        if (isBusy) {
-            return;
+    const displayedParticipants =
+        wheelRoster ?? participants;
+
+    function clearResolvedRequest(requestId: string) {
+        try {
+            clearPendingSpin(requestId);
+        } catch (error) {
+            console.error(
+                "Unable to clear pending request:",
+                error
+            );
+
+            toast.warning(
+                "The result is saved. Browser storage could not be cleared."
+            );
         }
-
-        setSelectedRoundId(value);
-        setWinner(null);
-        setDrinkName("");
-        setRequestFailed(false);
-        setPhase("IDLE");
     }
 
-    function handleAnimationComplete() {
-        // Motion may also invoke completion during
-        // initial rendering or non-spinning states.
-        if (phase !== "SPINNING") {
+    function finishAnimation() {
+        if (
+            phase !== "SPINNING" ||
+            !spinLock.current
+        ) {
             return;
         }
 
+        spinLock.current = false;
         setPhase("RESULT");
-        setRequestFailed(false);
-
-        router.refresh();
 
         if (winner) {
-            toast.success(`${winner.winnerName} is the winner!`);
+            toast.success(
+                `${winner.winnerName} is the winner!`
+            );
         }
     }
 
     async function handleSpin() {
-        if (!selectedRound || !canSpin) {
+        if (
+            spinLock.current ||
+            drinkLock.current ||
+            !canSpin
+        ) {
             return;
         }
 
-        if (!pendingRequestIds.current.has(selectedRoundId)) {
-            pendingRequestIds.current.set(
-                selectedRoundId,
-                crypto.randomUUID()
-            );
-        }
+        spinLock.current = true;
 
-        const requestId = pendingRequestIds.current.get(
-            selectedRoundId
-        );
-
-        if (!requestId) {
-            toast.error("Unable to create a spin request.");
-            return;
-        }
-
-        setPhase("SAVING");
-        setWinner(null);
-        setDrinkName("");
-        setRequestFailed(false);
+        let animationStarted = false;
 
         try {
-            const result = await createRandomSpinAction({
-                roundId: selectedRoundId,
-                requestId,
-            });
+            let request = readPendingSpin();
+
+            if (!request) {
+                if (
+                    !selectedRound ||
+                    participants.length === 0
+                ) {
+                    return;
+                }
+
+                request = {
+                    roundId: selectedRound.id,
+                    requestId: createRequestId(),
+                };
+
+                // Persist before sending the server request.
+                writePendingSpin(request);
+            }
+
+            setPhase("SAVING");
+            setWinner(null);
+            setRecovered(false);
+            setDrinkName("");
+
+            const result =
+                await createRandomSpinAction(request);
 
             if (!result.ok) {
-                setPhase("IDLE");
-                setRequestFailed(true);
+                // INTERNAL errors may occur after a commit.
+                // Retain the request ID for safe recovery.
+                if (result.error.code !== "INTERNAL") {
+                    clearResolvedRequest(request.requestId);
+                }
 
+                setPhase("IDLE");
                 toast.error(result.error.message);
+
                 return;
             }
 
-            // The server successfully saved the spin.
-            pendingRequestIds.current.delete(selectedRoundId);
+            clearResolvedRequest(request.requestId);
 
             setWinner(result.data);
+            setDrinkName(result.data.drinkName ?? "");
 
-            const winnerIndex = participants.findIndex(
-                (participant) =>
-                    participant.id === result.data.participantId
-            );
+            const roster =
+                result.data.eligibleParticipants;
 
-            // The participant list might have changed after
-            // the page was loaded. Never display a false result.
-            if (winnerIndex < 0) {
+            // A recovered result has no historical roster.
+            // Show the saved winner without a false animation.
+            if (!roster) {
+                setRecovered(true);
                 setPhase("RESULT");
 
-                router.refresh();
-
-                toast.warning(
-                    "The winner was saved, but the participant list changed. The recorded result is authoritative."
+                toast.success(
+                    `Recovered winner: ${result.data.winnerName}`
                 );
 
                 return;
             }
 
-            const targetRotation = getTargetRotation(
-                wheelRotation,
-                winnerIndex,
-                participants.length
+            const winnerIndex = roster.findIndex(
+                (participant) =>
+                    participant.id === result.data.participantId
             );
 
-            if (prefersReducedMotion) {
-                setWheelRotation(targetRotation);
+            if (winnerIndex < 0) {
+                setRecovered(true);
                 setPhase("RESULT");
 
-                router.refresh();
+                toast.warning(
+                    "The winner was saved, but the wheel could not display the result."
+                );
+
+                return;
+            }
+
+            setWheelRoster(roster);
+
+            const target = getTargetRotation(
+                rotation,
+                winnerIndex,
+                roster.length,
+                reducedMotion ? 0 : 6
+            );
+
+            setRotation(target);
+
+            if (reducedMotion) {
+                setPhase("RESULT");
 
                 toast.success(
                     `${result.data.winnerName} is the winner!`
@@ -260,22 +318,39 @@ export function SpinManager({
                 return;
             }
 
-            // Start the wheel only after the actual winner
-            // has been selected and saved on the server.
+            animationStarted = true;
             setPhase("SPINNING");
-            setWheelRotation(targetRotation);
         } catch (error) {
             console.error("Spin request failed:", error);
 
-            // Keep the request ID so retrying the same
-            // round can safely recover an already saved result.
             setPhase("IDLE");
-            setRequestFailed(true);
 
             toast.error(
-                "The spin request failed. Retry to recover the result."
+                "Unable to finish the request. If a pending spin exists, use Recover pending spin."
             );
+        } finally {
+            if (!animationStarted) {
+                spinLock.current = false;
+            }
         }
+    }
+
+    function handleRoundChange(value: string) {
+        if (
+            isBusy ||
+            spinLock.current ||
+            pendingSpin
+        ) {
+            return;
+        }
+
+        setSelectedRoundId(value);
+        setWinner(null);
+        setWheelRoster(null);
+        setRecovered(false);
+        setDrinkName("");
+        setRotation(0);
+        setPhase("IDLE");
     }
 
     async function handleSaveDrink(
@@ -283,11 +358,16 @@ export function SpinManager({
     ) {
         event.preventDefault();
 
-        if (!winner || isSavingDrink) {
+        if (
+            !winner ||
+            drinkLock.current ||
+            spinLock.current
+        ) {
             return;
         }
 
-        setIsSavingDrink(true);
+        drinkLock.current = true;
+        setSavingDrink(true);
 
         try {
             const result = await updateSpinDrinkAction({
@@ -303,472 +383,343 @@ export function SpinManager({
             setWinner(result.data);
             setDrinkName(result.data.drinkName ?? "");
 
-            toast.success(
-                result.data.drinkName
-                    ? "Drink information saved."
-                    : "Drink information cleared."
-            );
-
-            router.refresh();
+            toast.success("Drink information updated.");
         } catch (error) {
             console.error("Drink update failed:", error);
 
             toast.error(
-                "Unable to save drink information."
+                "Unable to update drink information."
             );
         } finally {
-            setIsSavingDrink(false);
+            drinkLock.current = false;
+            setSavingDrink(false);
         }
     }
 
-    const showEmptyParticipants =
-        participants.length === 0;
-
-    const showEmptyRounds =
-        rounds.length === 0;
-
     return (
         <div className="space-y-7">
-
-            {/* Heading */}
-
-            <section>
-
-                <div className="flex items-center gap-2">
-
-          <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Dices size={20} />
+            <header>
+                <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Dices size={21} />
           </span>
 
                     <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                        The Lottery
+                        The lottery
                     </h2>
-
                 </div>
 
-                <p className="mt-2 text-sm leading-6 text-muted">
-                    Let the wheel decide who's buying the drinks this time.
+                <p className="mt-2 text-sm text-muted">
+                    Spin to find out who is buying the drinks.
                 </p>
+            </header>
 
-            </section>
-
-            {/* Missing configuration */}
-
-            {showEmptyRounds ? (
-                <section className="surface-card flex min-h-72 flex-col items-center justify-center px-6 py-10 text-center">
-
-          <span className="flex size-14 items-center justify-center rounded-2xl border border-border bg-surface-elevated text-muted">
-            <Dices size={26} />
-          </span>
-
-                    <h3 className="mt-5 text-lg font-semibold text-foreground">
-                        No active rounds
+            {pendingSpin && (
+                <section
+                    role="status"
+                    className="rounded-2xl border border-warning/25 bg-warning/5 p-4"
+                >
+                    <h3 className="text-sm font-semibold text-warning">
+                        Unresolved spin request
                     </h3>
 
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-                        Create a round before starting a lottery.
+                    <p className="mt-1 text-xs leading-6 text-muted">
+                        Recover the pending request before starting
+                        another spin. Its original request ID will
+                        be reused.
                     </p>
-
-                    <Link href="/rounds" className="mt-5">
-                        <Button>
-                            Create a round
-                            <ArrowRight size={16} />
-                        </Button>
-                    </Link>
-
                 </section>
-            ) : showEmptyParticipants ? (
-                <section className="surface-card flex min-h-72 flex-col items-center justify-center px-6 py-10 text-center">
-
-          <span className="flex size-14 items-center justify-center rounded-2xl border border-border bg-surface-elevated text-muted">
-            <Users size={26} />
-          </span>
-
-                    <h3 className="mt-5 text-lg font-semibold text-foreground">
-                        No eligible participants
-                    </h3>
-
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-                        Add and activate at least one participant before spinning.
-                    </p>
-
-                    <Link href="/participants" className="mt-5">
-                        <Button>
-                            Manage participants
-                            <ArrowRight size={16} />
-                        </Button>
-                    </Link>
-
-                </section>
-            ) : (
-
-                <>
-
-                    {/* Round selection */}
-
-                    <section className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-
-                        <div>
-                            <p className="text-sm font-semibold text-foreground">
-                                Select your round
-                            </p>
-
-                            <p className="mt-1 text-xs text-muted">
-                                The result will be saved in this round.
-                            </p>
-                        </div>
-
-                        <select
-                            value={selectedRoundId}
-                            disabled={isBusy}
-                            onChange={(event) =>
-                                handleRoundChange(event.target.value)
-                            }
-                            aria-label="Select lottery round"
-                            className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50 sm:max-w-xs"
-                        >
-
-                            {rounds.map((round) => (
-                                <option key={round.id} value={round.id}>
-                                    {round.title ?? "Untitled round"}
-                                </option>
-                            ))}
-
-                        </select>
-
-                    </section>
-
-                    {/* Lottery interface */}
-
-                    <section className="surface-card overflow-hidden p-4 sm:p-7 lg:p-9">
-
-                        <div className="mx-auto max-w-3xl">
-
-                            <div className="mb-8 text-center">
-
-                                <p className="text-[10px] font-semibold tracking-[0.2em] text-primary">
-                                    THE WEEKLY DRAW
-                                </p>
-
-                                <h3 className="mt-2 text-xl font-semibold text-foreground">
-                                    Who's buying this week?
-                                </h3>
-
-                                <p className="mt-2 text-xs text-muted">
-                                    {participants.length} participants · Equal chances
-                                </p>
-
-                            </div>
-
-                            {/* Wheel */}
-
-                            <div className="mx-auto w-full max-w-[490px]">
-
-                                <LotteryWheel
-                                    participants={participants}
-                                    rotation={wheelRotation}
-                                    isSpinning={phase === "SPINNING"}
-                                    onAnimationComplete={handleAnimationComplete}
-                                />
-
-                            </div>
-
-                            {/* Wheel status */}
-
-                            <div
-                                className="mt-8 min-h-10 text-center"
-                                aria-live="polite"
-                                aria-atomic="true"
-                            >
-
-                                {phase === "SAVING" && (
-                                    <div className="inline-flex items-center gap-2 text-xs font-medium text-muted">
-                                        <LoaderCircle
-                                            size={15}
-                                            className="animate-spin text-primary"
-                                        />
-                                        Selecting and saving your winner...
-                                    </div>
-                                )}
-
-                                {phase === "SPINNING" && (
-                                    <p className="text-sm font-medium text-primary">
-                                        The wheel is spinning...
-                                    </p>
-                                )}
-
-                                {phase === "IDLE" && requestFailed && (
-                                    <p className="text-xs text-warning">
-                                        Previous request was unsuccessful. Retry will reuse its request ID.
-                                    </p>
-                                )}
-
-                                {phase === "RESULT" && winner && (
-                                    <p className="text-xs font-medium text-primary">
-                                        Your winner has been saved successfully.
-                                    </p>
-                                )}
-
-                            </div>
-
-                            {/* Spin control */}
-
-                            <div className="mt-5 flex justify-center">
-
-                                <Button
-                                    size="lg"
-                                    disabled={!canSpin}
-                                    onClick={handleSpin}
-                                    className="w-full max-w-xs shadow-[0_8px_30px_rgba(110,231,161,0.15)]"
-                                >
-
-                                    {phase === "SAVING" ? (
-                                        <>
-                                            <LoaderCircle
-                                                size={19}
-                                                className="animate-spin"
-                                            />
-                                            Saving result...
-                                        </>
-                                    ) : phase === "SPINNING" ? (
-                                        <>
-                                            <Dices size={19} />
-                                            Spinning...
-                                        </>
-                                    ) : phase === "RESULT" ? (
-                                        <>
-                                            <RotateCcw size={19} />
-                                            Spin again
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Dices size={19} />
-                                            {requestFailed ? "Retry spin" : "Spin the wheel"}
-                                        </>
-                                    )}
-
-                                </Button>
-
-                            </div>
-
-                        </div>
-
-                    </section>
-
-                    {/* Result announcement */}
-
-                    <AnimatePresence mode="wait">
-
-                        {phase === "RESULT" && winner && (
-
-                            <motion.section
-                                key={winner.id}
-                                initial={{
-                                    opacity: 0,
-                                    y: 25,
-                                    scale: 0.96,
-                                }}
-                                animate={{
-                                    opacity: 1,
-                                    y: 0,
-                                    scale: 1,
-                                }}
-                                exit={{
-                                    opacity: 0,
-                                    y: -10,
-                                    scale: 0.98,
-                                }}
-                                transition={{
-                                    duration: 0.4,
-                                    ease: "easeOut",
-                                }}
-                                aria-live="polite"
-                                aria-atomic="true"
-                                className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-[#193829] via-[#14251A] to-[#101B14] p-6 text-center sm:p-8"
-                            >
-
-                                {/* Celebration particles */}
-
-                                <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute inset-0 overflow-hidden"
-                                >
-
-                                    {Array.from(
-                                        { length: 18 },
-                                        (_, index) => (
-                                            <motion.span
-                                                key={index}
-                                                className="absolute size-2 rounded-sm"
-                                                initial={{
-                                                    opacity: 0,
-                                                    y: 10,
-                                                    rotate: 0,
-                                                    scale: 0,
-                                                }}
-                                                animate={{
-                                                    opacity: [0, 1, 1, 0],
-                                                    y: [10, -70, -145, -190],
-                                                    rotate: 360 + index * 35,
-                                                    scale: [0, 1, 1, 0],
-                                                }}
-                                                transition={{
-                                                    duration: 1.8,
-                                                    delay: (index % 6) * 0.06,
-                                                    ease: "easeOut",
-                                                }}
-                                                style={{
-                                                    left: `${10 + ((index * 37) % 80)}%`,
-                                                    top: "48%",
-                                                    backgroundColor:
-                                                        confettiColors[
-                                                        index % confettiColors.length
-                                                            ],
-                                                }}
-                                            />
-                                        )
-                                    )}
-
-                                </div>
-
-                                <div className="relative">
-
-                  <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-warning/20 bg-warning/10 text-warning">
-                    <Trophy size={28} />
-                  </span>
-
-                                    <p className="mt-5 text-[10px] font-semibold tracking-[0.2em] text-primary">
-                                        WE HAVE A WINNER
-                                    </p>
-
-                                    <h3 className="mt-3 break-words text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                                        {winner.winnerName}
-                                    </h3>
-
-                                    <p className="mt-3 text-sm text-[#A6BBAB]">
-                                        Congratulations! You're buying the drinks.
-                                    </p>
-
-                                    <div className="mx-auto mt-7 max-w-md rounded-xl border border-white/10 bg-black/15 p-4 text-left">
-
-                                        <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                                            <Coffee size={16} className="text-primary" />
-                                            Record the drink
-                                        </div>
-
-                                        <p className="mt-1 text-xs leading-5 text-[#A6BBAB]">
-                                            Optional. You can also update this information later.
-                                        </p>
-
-                                        <form
-                                            onSubmit={handleSaveDrink}
-                                            className="mt-4 flex flex-col gap-2 sm:flex-row"
-                                        >
-
-                                            <Input
-                                                value={drinkName}
-                                                onChange={(event) =>
-                                                    setDrinkName(event.target.value)
-                                                }
-                                                placeholder="e.g. Cappuccino"
-                                                maxLength={80}
-                                                aria-label="Drink name"
-                                                className="border-white/10 bg-black/20"
-                                            />
-
-                                            <Button
-                                                type="submit"
-                                                disabled={isSavingDrink}
-                                                variant="primary"
-                                            >
-                                                {isSavingDrink ? (
-                                                    <LoaderCircle
-                                                        size={15}
-                                                        className="animate-spin"
-                                                    />
-                                                ) : (
-                                                    <CheckCircle2 size={15} />
-                                                )}
-
-                                                Save drink
-                                            </Button>
-
-                                        </form>
-
-                                        {winner.drinkName && (
-                                            <p className="mt-3 text-xs text-primary">
-                                                Recorded: {winner.drinkName}
-                                            </p>
-                                        )}
-
-                                    </div>
-
-                                    <p className="mt-6 text-[10px] text-[#82998A]">
-                                        This spin has been permanently recorded.
-                                    </p>
-
-                                </div>
-
-                            </motion.section>
-
-                        )}
-
-                    </AnimatePresence>
-
-                    {/* Participant roster */}
-
-                    <section className="surface-card p-5 sm:p-6">
-
-                        <div className="flex items-center justify-between gap-3">
-
-                            <div>
-                                <h3 className="text-sm font-semibold text-foreground">
-                                    Eligible participants
-                                </h3>
-
-                                <p className="mt-1 text-xs text-muted">
-                                    Everyone has an equal chance of winning.
-                                </p>
-                            </div>
-
-                            <span className="rounded-lg bg-surface-elevated px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground">
-                {participants.length}
-              </span>
-
-                        </div>
-
-                        <div className="mt-5 flex flex-wrap gap-2">
-
-                            {participants.map((participant) => (
-                                <span
-                                    key={participant.id}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-muted"
-                                >
-                  <span className="size-1.5 rounded-full bg-primary" />
-                                    {participant.name}
-                </span>
-                            ))}
-
-                        </div>
-
-                        <div className="mt-5 border-t border-border pt-4">
-
-                            <Link
-                                href="/participants"
-                                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition hover:text-primary"
-                            >
-                                Manage participants
-                                <ArrowRight size={14} />
-                            </Link>
-
-                        </div>
-
-                    </section>
-
-                </>
-
             )}
 
+            <section className="surface-card space-y-3 p-5 sm:flex sm:items-center sm:justify-between sm:space-y-0">
+                <label
+                    htmlFor="lottery-round"
+                    className="text-sm font-medium text-foreground"
+                >
+                    Active round
+                </label>
+
+                <select
+                    id="lottery-round"
+                    value={selectedRound?.id ?? ""}
+                    disabled={
+                        isBusy ||
+                        Boolean(pendingSpin) ||
+                        rounds.length === 0
+                    }
+                    onChange={(event) =>
+                        handleRoundChange(event.target.value)
+                    }
+                    className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground disabled:opacity-50 sm:max-w-xs"
+                >
+                    {rounds.length === 0 && (
+                        <option value="">
+                            No active rounds
+                        </option>
+                    )}
+
+                    {rounds.map((round) => (
+                        <option
+                            key={round.id}
+                            value={round.id}
+                        >
+                            {round.title ?? "Untitled round"}
+                        </option>
+                    ))}
+                </select>
+            </section>
+
+            {!selectedRound && !pendingSpin && (
+                <section className="surface-card p-5">
+                    <p className="text-sm text-muted">
+                        Create or reopen a round to start spinning.
+                    </p>
+
+                    <Link
+                        href="/rounds"
+                        className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                    >
+                        Manage rounds
+                        <ArrowRight size={15} />
+                    </Link>
+                </section>
+            )}
+
+            {participants.length === 0 && !pendingSpin && (
+                <section className="surface-card p-5">
+                    <p className="text-sm text-muted">
+                        Activate at least one participant to spin.
+                    </p>
+
+                    <Link
+                        href="/participants"
+                        className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                    >
+                        Manage participants
+                        <ArrowRight size={15} />
+                    </Link>
+                </section>
+            )}
+
+            <section className="surface-card overflow-hidden p-5 text-center sm:p-8">
+                {!recovered ? (
+                    <LotteryWheel
+                        participants={displayedParticipants}
+                        rotation={rotation}
+                        isSpinning={phase === "SPINNING"}
+                        onAnimationComplete={finishAnimation}
+                    />
+                ) : (
+                    <div className="mx-auto flex min-h-40 max-w-md flex-col items-center justify-center">
+                        <Trophy
+                            size={42}
+                            className="text-warning"
+                        />
+
+                        <p className="mt-4 text-sm text-muted">
+                            Showing the saved result without replaying
+                            the original wheel.
+                        </p>
+                    </div>
+                )}
+
+                <div
+                    aria-live="polite"
+                    className="mt-5 min-h-6 text-sm text-muted"
+                >
+                    {phase === "SAVING" &&
+                        "Selecting and saving the winner..."}
+
+                    {phase === "SPINNING" &&
+                        "Revealing the winner..."}
+
+                    {phase === "RESULT" &&
+                        "The result has been saved."}
+
+                    {phase === "IDLE" &&
+                        `${participants.length} eligible participants`}
+                </div>
+
+                <Button
+                    size="lg"
+                    disabled={!canSpin}
+                    onClick={handleSpin}
+                    className="mt-5 w-full max-w-xs"
+                >
+                    {isBusy ? (
+                        <LoaderCircle
+                            size={19}
+                            className="animate-spin"
+                        />
+                    ) : (
+                        <Dices size={19} />
+                    )}
+
+                    {phase === "SAVING"
+                        ? "Saving result..."
+                        : phase === "SPINNING"
+                            ? "Spinning..."
+                            : pendingSpin
+                                ? "Recover pending spin"
+                                : phase === "RESULT"
+                                    ? "Spin again"
+                                    : "Spin the wheel"}
+                </Button>
+            </section>
+
+            {phase === "RESULT" && winner && (
+                <motion.section
+                    key={winner.id}
+                    initial={
+                        reducedMotion
+                            ? false
+                            : { opacity: 0, y: 12 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                        duration: reducedMotion ? 0 : 0.35,
+                    }}
+                    className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-surface-elevated to-surface p-6 text-center sm:p-8"
+                >
+                    {!reducedMotion && !recovered && (
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 overflow-hidden"
+                        >
+                            {Array.from(
+                                { length: 20 },
+                                (_, index) => (
+                                    <motion.span
+                                        key={index}
+                                        className="absolute size-2 rounded-sm"
+                                        initial={{
+                                            opacity: 0,
+                                            y: 0,
+                                        }}
+                                        animate={{
+                                            opacity: [0, 1, 0],
+                                            y: [0, -100, 120],
+                                            rotate: 360 + index * 30,
+                                        }}
+                                        transition={{
+                                            duration: 1.5,
+                                            delay: (index % 5) * 0.05,
+                                        }}
+                                        style={{
+                                            left: `${10 + (index * 37) % 80}%`,
+                                            top: "30%",
+                                            backgroundColor:
+                                                confettiColors[
+                                                index % confettiColors.length
+                                                    ],
+                                        }}
+                                    />
+                                )
+                            )}
+                        </div>
+                    )}
+
+                    <div className="relative">
+                        <Trophy
+                            size={38}
+                            className="mx-auto text-warning"
+                        />
+
+                        <p className="mt-4 text-sm font-medium text-primary">
+                            Winner
+                        </p>
+
+                        <h3 className="mt-2 break-words text-3xl font-bold text-foreground sm:text-4xl">
+                            {winner.winnerName}
+                        </h3>
+
+                        <form
+                            onSubmit={handleSaveDrink}
+                            className="mx-auto mt-7 max-w-md space-y-3 rounded-xl border border-border bg-background p-4 text-left"
+                        >
+                            <label
+                                htmlFor="winner-drink"
+                                className="flex items-center gap-2 text-sm font-medium text-foreground"
+                            >
+                                <Coffee
+                                    size={16}
+                                    className="text-primary"
+                                />
+
+                                Drink name (optional)
+                            </label>
+
+                            <Input
+                                id="winner-drink"
+                                value={drinkName}
+                                maxLength={80}
+                                disabled={savingDrink}
+                                placeholder="e.g. Latte"
+                                onChange={(event) =>
+                                    setDrinkName(event.target.value)
+                                }
+                            />
+
+                            <Button
+                                type="submit"
+                                disabled={savingDrink}
+                                className="w-full"
+                            >
+                                {savingDrink
+                                    ? "Saving..."
+                                    : "Save drink"}
+                            </Button>
+                        </form>
+
+                        <Link
+                            href={`/rounds/${winner.roundId}`}
+                            className="mt-5 inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                        >
+                            View round
+                            <ArrowRight size={15} />
+                        </Link>
+                    </div>
+                </motion.section>
+            )}
+
+            <section className="surface-card p-5">
+                <div className="flex items-center gap-2">
+                    <Users size={18} className="text-primary" />
+
+                    <h3 className="text-sm font-semibold text-foreground">
+                        Currently eligible participants
+                    </h3>
+                </div>
+
+                <ul className="mt-4 flex flex-wrap gap-2">
+                    {participants.map((participant) => (
+                        <li
+                            key={participant.id}
+                            className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs text-foreground"
+                        >
+                            {participant.name}
+                        </li>
+                    ))}
+                </ul>
+
+                {!isBusy && phase === "RESULT" && !pendingSpin && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            setWheelRoster(null);
+                            setRecovered(false);
+                            setWinner(null);
+                            setRotation(0);
+                            setPhase("IDLE");
+                        }}
+                        className="mt-4"
+                    >
+                        <RotateCcw size={14} />
+                        Reset wheel
+                    </Button>
+                )}
+            </section>
         </div>
     );
 }

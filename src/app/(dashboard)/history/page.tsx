@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 
 import {
     ArrowLeft,
@@ -73,8 +74,9 @@ const selectClassName =
 export default async function HistoryPage({
                                               searchParams,
                                           }: HistoryPageProps) {
-    const params = await searchParams;
 
+    const params = await searchParams;
+    await connection();
     const { filters, result } = await getHistory(params);
 
     const hasFilters =
