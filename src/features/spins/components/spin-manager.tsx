@@ -74,10 +74,10 @@ interface SpinManagerProps {
 }
 
 const confettiColors = [
-    "#6EE7A1",
-    "#F5C879",
-    "#60A5FA",
-    "#D8B4FE",
+    "var(--color-primary)",
+    "var(--color-warning)",
+    "var(--color-info)",
+    "var(--color-decorative)",
 ];
 
 export function SpinManager({

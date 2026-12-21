@@ -23,7 +23,7 @@ export function DialogContent({
     return (
         <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
-                className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out"
+                className="fixed inset-0 z-[100] bg-overlay/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out"
             />
 
             <DialogPrimitive.Content

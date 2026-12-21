@@ -46,7 +46,7 @@ export default async function DashboardPage() {
 
             {/* Welcome section */}
 
-            <section className="relative isolate overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-[#172b20] via-[#112019] to-[#0d1711] p-6 green-glow sm:p-9 lg:p-10">
+            <section className="relative isolate overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-surface-elevated via-surface to-background p-6 primary-glow sm:p-9 lg:p-10">
 
                 <div
                     aria-hidden="true"
@@ -70,7 +70,7 @@ export default async function DashboardPage() {
                         YOUR WEEKLY RITUAL
                     </div>
 
-                    <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-[44px]">
+                    <h2 className="text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[44px]">
                         Make this week&apos;s
                         <br />
 
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
             </span>
                     </h2>
 
-                    <p className="mt-4 max-w-xl text-sm leading-7 text-[#a6bbab] sm:text-base">
+                    <p className="mt-4 max-w-xl text-sm leading-7 text-muted sm:text-base">
                         Bring your crew together, spin the wheel, and
                         discover who is treating everyone this week.
                         Every winner becomes part of your history.
@@ -98,7 +98,7 @@ export default async function DashboardPage() {
 
                         <Link
                             href="/participants"
-                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 text-sm font-medium text-white transition hover:bg-white/10"
+                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-foreground/10 bg-foreground/5 px-5 text-sm font-medium text-foreground transition hover:bg-foreground/10"
                         >
                             Manage your crew
                             <ArrowUpRight size={16} />

@@ -1,13 +1,15 @@
 
 @import "tailwindcss";
+
 @utility surface-card {
-  @apply rounded-2xl border border-border bg-surface-elevated shadow-sm;
+  @apply rounded-2xl border border-border bg-surface;
 }
+
 /*
- * Weekly Spin design tokens.
+ * Weekly Spin semantic color tokens.
  *
- * Tailwind v4 automatically exposes these variables
- * as utility classes.
+ * Update this palette to re-skin the app. Tailwind v4 exposes
+ * each --color-* token as a matching utility class.
  */
 
 @theme {
@@ -23,13 +25,26 @@
   --color-border: #26372c;
   --color-border-strong: #35493a;
 
-  --color-primary: #6ee7a1;
+  --color-primary: #42bf78;
   --color-primary-strong: #35c878;
   --color-primary-foreground: #092113;
 
   --color-success: #6ee7a1;
   --color-warning: #f5c879;
   --color-danger: #f17d7d;
+  --color-info: #60a5fa;
+  --color-decorative: #d8b4fe;
+
+  --color-overlay: #000000;
+
+  --color-wheel-1: #c2410c;
+  --color-wheel-2: #a16207;
+  --color-wheel-3: #4d7c0f;
+  --color-wheel-4: #0f766e;
+  --color-wheel-5: #0369a1;
+  --color-wheel-6: #4338ca;
+  --color-wheel-7: #7e22ce;
+  --color-wheel-8: #be185d;
 
   --font-sans: Arial, Helvetica, sans-serif;
 }
@@ -117,16 +132,8 @@ a {
 /* Reusable visual patterns */
 
 @layer components {
-  .surface-card {
-    @apply rounded-2xl border border-border bg-surface;
-  }
-
   .surface-card-interactive {
     @apply surface-card transition-colors duration-200 hover:border-border-strong hover:bg-surface-elevated;
-  }
-
-  .text-muted {
-    color: var(--color-muted);
   }
 
   .page-container {
@@ -135,8 +142,8 @@ a {
     margin-inline: auto;
   }
 
-  .green-glow {
-    box-shadow: 0 0 36px rgb(110 231 161 / 8%);
+  .primary-glow {
+    box-shadow: 0 0 36px color-mix(in srgb, var(--color-primary) 8%, transparent);
   }
 }
 

@@ -20,14 +20,14 @@ const CENTER = 300;
 const RADIUS = 250;
 
 const COLORS = [
-    "#15543A",
-    "#21704D",
-    "#2B855C",
-    "#174B35",
-    "#368D63",
-    "#1A6244",
-    "#246D4A",
-    "#3A9569",
+    "var(--color-wheel-1)",
+    "var(--color-wheel-2)",
+    "var(--color-wheel-3)",
+    "var(--color-wheel-4)",
+    "var(--color-wheel-5)",
+    "var(--color-wheel-6)",
+    "var(--color-wheel-7)",
+    "var(--color-wheel-8)",
 ];
 
 function coordinates(angle: number) {
@@ -122,7 +122,7 @@ export function LotteryWheel({
                         cx={CENTER}
                         cy={CENTER}
                         r={RADIUS + 8}
-                        fill="#26372C"
+                        fill="var(--color-border)"
                     />
 
                     {total <= 1 ? (
@@ -130,7 +130,7 @@ export function LotteryWheel({
                             cx={CENTER}
                             cy={CENTER}
                             r={RADIUS}
-                            fill={total === 1 ? COLORS[0] : "#17251C"}
+                            fill={total === 1 ? COLORS[0] : "var(--color-surface-elevated)"}
                         />
                     ) : (
                         participants.map((participant, index) => (
@@ -138,7 +138,7 @@ export function LotteryWheel({
                                 key={participant.id}
                                 d={segmentPath(index, total)}
                                 fill={COLORS[index % COLORS.length]}
-                                stroke="#0B120E"
+                                stroke="var(--color-background)"
                                 strokeWidth="3"
                             />
                         ))
@@ -159,7 +159,7 @@ export function LotteryWheel({
                                 <text
                                     x={CENTER}
                                     y={CENTER - 165}
-                                    fill="#F2FFF6"
+                                    fill="var(--color-foreground)"
                                     fontSize={fontSize}
                                     fontWeight="600"
                                     textAnchor="middle"
@@ -185,8 +185,8 @@ export function LotteryWheel({
             >
                 <path
                     d="M 300 79 L 281 29 L 319 29 Z"
-                    fill="#6EE7A1"
-                    stroke="#0B120E"
+                    fill="var(--color-primary)"
+                    stroke="var(--color-background)"
                     strokeWidth="3"
                 />
 
@@ -194,8 +194,8 @@ export function LotteryWheel({
                     cx={CENTER}
                     cy={CENTER}
                     r="56"
-                    fill="#0B120E"
-                    stroke="#45664F"
+                    fill="var(--color-background)"
+                    stroke="var(--color-border-strong)"
                     strokeWidth="4"
                 />
 
@@ -203,7 +203,7 @@ export function LotteryWheel({
                     x={CENTER}
                     y={CENTER - 4}
                     textAnchor="middle"
-                    fill="#6EE7A1"
+                    fill="var(--color-primary)"
                     fontSize="16"
                     fontWeight="800"
                     letterSpacing="2"
@@ -215,7 +215,7 @@ export function LotteryWheel({
                     x={CENTER}
                     y={CENTER + 17}
                     textAnchor="middle"
-                    fill="#EDF5EF"
+                    fill="var(--color-foreground)"
                     fontSize="14"
                     fontWeight="700"
                     letterSpacing="3"

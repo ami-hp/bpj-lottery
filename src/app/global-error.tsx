@@ -3,6 +3,8 @@
 
 import { useEffect } from "react";
 
+import "./globals.css";
+
 interface GlobalErrorProps {
     error: Error & { digest?: string };
     retry: () => void;
@@ -26,25 +28,8 @@ export default function GlobalError({
             <title>Application Error | Weekly Spin</title>
         </head>
 
-        <body
-            style={{
-                margin: 0,
-                minHeight: "100vh",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontFamily: "Arial, sans-serif",
-                background: "#fafafa",
-                color: "#18181b",
-            }}
-        >
-        <main
-            style={{
-                maxWidth: "480px",
-                padding: "32px",
-                textAlign: "center",
-            }}
-        >
+        <body className="flex min-h-screen items-center justify-center bg-background font-sans text-foreground antialiased">
+        <main className="w-full max-w-[480px] p-8 text-center">
             <h1>Something went wrong!</h1>
 
             <p>
@@ -53,16 +38,7 @@ export default function GlobalError({
             </p>
 
             {process.env.NODE_ENV === "development" && (
-                <pre
-                    style={{
-                        padding: "16px",
-                        background: "#eee",
-                        borderRadius: "8px",
-                        textAlign: "left",
-                        whiteSpace: "pre-wrap",
-                        overflowWrap: "anywhere",
-                    }}
-                >
+                <pre className="overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-elevated p-4 text-left">
               {error.message}
                     {"\n\n"}
                     {error.stack}
@@ -72,14 +48,7 @@ export default function GlobalError({
             <button
                 type="button"
                 onClick={retry}
-                style={{
-                    padding: "12px 24px",
-                    border: 0,
-                    borderRadius: "8px",
-                    background: "#18181b",
-                    color: "#fff",
-                    cursor: "pointer",
-                }}
+                className="rounded-lg bg-primary px-6 py-3 text-primary-foreground hover:bg-primary-strong"
             >
                 Try again
             </button>

@@ -12,7 +12,7 @@ function ErrorTest() {
         <button
             type="button"
             onClick={() => setShouldThrow(true)}
-            className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+            className="rounded-lg bg-danger px-4 py-2 text-primary-foreground hover:bg-danger/90"
         >
             Trigger Rendering Error
         </button>
@@ -21,12 +21,12 @@ function ErrorTest() {
 
 export default function App() {
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gray-100 p-6">
-            <h1 className="text-3xl font-bold text-gray-900">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6 text-foreground">
+            <h1 className="text-3xl font-bold text-foreground">
                 React 19 Error Handling
             </h1>
 
-            <p className="text-gray-600">
+            <p className="text-muted">
                 Click the button below to test your Error Boundary.
             </p>
 

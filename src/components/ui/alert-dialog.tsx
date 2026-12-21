@@ -22,7 +22,7 @@ export function AlertDialogContent({
     return (
         <AlertDialogPrimitive.Portal>
             <AlertDialogPrimitive.Overlay
-                className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm"
+                className="fixed inset-0 z-[110] bg-overlay/75 backdrop-blur-sm"
             />
 
             <AlertDialogPrimitive.Content
