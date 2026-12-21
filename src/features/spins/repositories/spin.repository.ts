@@ -43,6 +43,24 @@ export const spinRepository = {
     });
   },
 
+  findByIdInTransaction(
+      tx: PrismaTransaction,
+      id: string
+  ) {
+    return tx.spin.findUnique({
+      where: { id },
+    });
+  },
+
+  deleteByIdInTransaction(
+      tx: PrismaTransaction,
+      id: string
+  ) {
+    return tx.spin.delete({
+      where: { id },
+    });
+  },
+
   updateDrinkName(
       id: string,
       drinkName: string | null

@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import {
     ArrowLeft,
@@ -20,6 +21,9 @@ import { getRoundById } from
 
 import { RoundStatusControls } from
         "@/features/rounds/components/round-status-controls";
+
+import { DeleteSpinDialog } from
+        "@/features/spins/components/delete-spin-dialog";
 
 export const metadata: Metadata = {
     title: "Round details",
@@ -54,9 +58,67 @@ function formatDateTime(value: Date): string {
     }).format(value);
 }
 
-export default async function RoundDetailsPage({
-                                                   params,
-                                               }: RoundDetailsPageProps) {
+export default function RoundDetailsPage({
+                                             params,
+                                         }: RoundDetailsPageProps) {
+    return (
+        <Suspense fallback={<RoundDetailsFallback />}>
+            <RoundDetailsContent params={params} />
+        </Suspense>
+    );
+}
+
+function RoundDetailsFallback() {
+    return (
+        <div
+            role="status"
+            aria-label="Loading round details"
+            className="animate-pulse space-y-7"
+        >
+            <div className="h-4 w-28 rounded bg-surface" />
+
+            <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+                <div className="space-y-3">
+                    <div className="h-10 w-40 rounded-xl bg-surface" />
+                    <div className="h-8 w-56 rounded-lg bg-surface" />
+                    <div className="h-3 w-40 rounded bg-surface" />
+                </div>
+                <div className="h-9 w-32 rounded-xl bg-surface" />
+            </section>
+
+            <section className="grid gap-3 sm:grid-cols-3">
+                {[0, 1, 2].map((item) => (
+                    <div key={item} className="surface-card space-y-3 p-4">
+                        <div className="h-3 w-20 rounded bg-surface" />
+                        <div className="h-7 w-24 rounded bg-surface" />
+                    </div>
+                ))}
+            </section>
+
+            <section className="surface-card overflow-hidden">
+                <div className="space-y-3 border-b border-border p-5 sm:px-6">
+                    <div className="h-5 w-32 rounded bg-surface" />
+                    <div className="h-3 w-48 rounded bg-surface" />
+                </div>
+                <div className="divide-y divide-border">
+                    {[0, 1, 2].map((item) => (
+                        <div key={item} className="flex gap-3 px-5 py-5">
+                            <div className="size-10 shrink-0 rounded-xl bg-surface" />
+                            <div className="flex-1 space-y-3 py-1">
+                                <div className="h-4 w-36 rounded bg-surface" />
+                                <div className="h-3 w-48 rounded bg-surface" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        </div>
+    );
+}
+
+async function RoundDetailsContent({
+                                      params,
+                                  }: RoundDetailsPageProps) {
     const { roundId } = await params;
 
     let round;
@@ -281,6 +343,15 @@ export default async function RoundDetailsPage({
                                 <Trophy
                                     size={18}
                                     className="hidden shrink-0 text-warning sm:block"
+                                />
+
+                                <DeleteSpinDialog
+                                    spinId={spin.id}
+                                    winnerName={spin.winnerName}
+                                    willReopenRound={
+                                        !isActive &&
+                                        round.spins.length === 1
+                                    }
                                 />
 
                             </li>

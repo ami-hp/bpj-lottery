@@ -16,8 +16,14 @@ import { spinRepository } from
 
 import type {
     CreateSpinInput,
+    DeleteSpinInput,
     UpdateSpinDrinkInput,
 } from "@/features/spins/schemas/spin.schema";
+
+const transactionOptions = {
+    maxWait: 5000,
+    timeout: 10000,
+} as const;
 
 function getDatabaseErrorCode(
     error: unknown
@@ -146,6 +152,69 @@ export async function updateSpinDrink(
     return spinRepository.updateDrinkName(
         input.spinId,
         input.drinkName
+    );
+}
+
+export async function deleteSpin(
+    input: DeleteSpinInput
+) {
+    return prisma.$transaction(
+        async (tx) => {
+            const spin =
+                await spinRepository.findByIdInTransaction(
+                    tx,
+                    input.spinId
+                );
+
+            if (!spin) {
+                throw new AppError(
+                    "NOT_FOUND",
+                    "Spin record not found."
+                );
+            }
+
+            const round =
+                await roundRepository.findByIdInTransaction(
+                    tx,
+                    spin.roundId
+                );
+
+            if (!round) {
+                throw new AppError(
+                    "NOT_FOUND",
+                    "Round not found."
+                );
+            }
+
+            await spinRepository.deleteByIdInTransaction(
+                tx,
+                spin.id
+            );
+
+            const remainingSpins =
+                await spinRepository.countByRoundInTransaction(
+                    tx,
+                    round.id
+                );
+
+            const roundReopened =
+                round.status === "COMPLETED" &&
+                remainingSpins === 0;
+
+            if (roundReopened) {
+                await roundRepository.reopenInTransaction(
+                    tx,
+                    round.id
+                );
+            }
+
+            return {
+                id: spin.id,
+                roundId: round.id,
+                roundReopened,
+            };
+        },
+        transactionOptions
     );
 }
 

@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 
 import {
     createRandomSpin,
+    deleteSpin,
     updateSpinDrink,
 } from "@/features/spins/services/spin.service";
 
 import {
     createSpinSchema,
+    deleteSpinSchema,
     updateSpinDrinkSchema,
 } from "@/features/spins/schemas/spin.schema";
 
@@ -99,6 +101,37 @@ export async function updateSpinDrinkAction(
         return {
             ok: true,
             data: toSpinDTO(spin),
+        };
+    } catch (error) {
+        return actionFailure(error);
+    }
+}
+
+export async function deleteSpinAction(
+    input: unknown
+): Promise<ActionResult<{
+    spinId: string;
+    roundId: string;
+    roundReopened: boolean;
+}>> {
+    const parsed = deleteSpinSchema.safeParse(input);
+
+    if (!parsed.success) {
+        return invalidInput(parsed.error.issues);
+    }
+
+    try {
+        const deletedSpin = await deleteSpin(parsed.data);
+
+        revalidateSpinPages(deletedSpin.roundId);
+
+        return {
+            ok: true,
+            data: {
+                spinId: deletedSpin.id,
+                roundId: deletedSpin.roundId,
+                roundReopened: deletedSpin.roundReopened,
+            },
         };
     } catch (error) {
         return actionFailure(error);

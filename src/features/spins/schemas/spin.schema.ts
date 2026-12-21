@@ -39,10 +39,18 @@ export const updateSpinDrinkSchema = z.object({
     drinkName: drinkNameSchema,
 });
 
+export const deleteSpinSchema = z.object({
+    spinId: idSchema,
+});
+
 export type CreateSpinInput = z.infer<
     typeof createSpinSchema
 >;
 
 export type UpdateSpinDrinkInput = z.infer<
     typeof updateSpinDrinkSchema
+>;
+
+export type DeleteSpinInput = z.infer<
+    typeof deleteSpinSchema
 >;
