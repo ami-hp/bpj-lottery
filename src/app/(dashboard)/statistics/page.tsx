@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 import {
     ArrowRight,
@@ -55,7 +57,45 @@ function DistributionBar({
     );
 }
 
-export default async function StatisticsPage() {
+export default function StatisticsPage() {
+    return (
+        <Suspense fallback={<StatisticsLoading />}>
+            <StatisticsContent />
+        </Suspense>
+    );
+}
+
+function StatisticsLoading() {
+    return (
+        <div
+            role="status"
+            aria-label="Loading statistics"
+            className="animate-pulse space-y-7"
+        >
+            <div className="space-y-3">
+                <div className="h-10 w-64 rounded-xl bg-surface" />
+                <div className="h-4 w-80 max-w-full rounded-lg bg-surface" />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+                {Array.from({ length: 4 }, (_, index) => (
+                    <div
+                        key={index}
+                        className="h-32 rounded-2xl bg-surface"
+                    />
+                ))}
+            </div>
+
+            <div className="grid gap-5 xl:grid-cols-2">
+                <div className="h-72 rounded-2xl bg-surface" />
+                <div className="h-72 rounded-2xl bg-surface" />
+            </div>
+        </div>
+    );
+}
+
+async function StatisticsContent() {
+    await connection();
     const statistics = await getStatistics();
 
     const leadingWins =
