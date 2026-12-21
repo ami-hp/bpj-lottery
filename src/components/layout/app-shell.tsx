@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import {
   ChartNoAxesCombined,
@@ -77,6 +77,64 @@ function getCurrentPage(pathname: string): string {
   return activeItem?.label ?? "Weekly Spin";
 }
 
+interface NavigationLinksProps {
+  pathname?: string;
+  onNavigate: () => void;
+}
+
+function NavigationLinks({ pathname, onNavigate }: NavigationLinksProps) {
+  return navigationItems.map((item) => {
+    const Icon = item.icon;
+    const isActive = pathname !== undefined && (
+      item.href === "/"
+        ? pathname === "/"
+        : pathname === item.href || pathname.startsWith(`${item.href}/`)
+    );
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={isActive ? "page" : undefined}
+        className={cn(
+          "group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors duration-200",
+          isActive
+            ? "bg-primary/10 text-primary"
+            : "text-muted hover:bg-surface-hover hover:text-foreground"
+        )}
+      >
+        <Icon
+          size={19}
+          strokeWidth={1.8}
+          className={cn(
+            "shrink-0 transition-colors",
+            isActive
+              ? "text-primary"
+              : "text-subtle group-hover:text-foreground"
+          )}
+        />
+        <span>{item.label}</span>
+        {isActive && (
+          <span className="ml-auto size-1.5 rounded-full bg-primary" />
+        )}
+      </Link>
+    );
+  });
+}
+
+function ActiveNavigationLinks({ onNavigate }: Omit<NavigationLinksProps, "pathname">) {
+  const pathname = usePathname();
+
+  return <NavigationLinks pathname={pathname} onNavigate={onNavigate} />;
+}
+
+function CurrentPageTitle() {
+  const pathname = usePathname();
+
+  return getCurrentPage(pathname);
+}
+
 interface AppShellProps {
   children: React.ReactNode;
 }
@@ -84,12 +142,8 @@ interface AppShellProps {
 export function AppShell({
                            children,
                          }: AppShellProps) {
-  const pathname = usePathname();
-
   const [mobileNavOpen, setMobileNavOpen] =
       useState(false);
-
-  const pageTitle = getCurrentPage(pathname);
 
   function closeMobileNavigation() {
     setMobileNavOpen(false);
@@ -161,49 +215,9 @@ export function AppShell({
               WORKSPACE
             </p>
 
-            {navigationItems.map((item) => {
-              const Icon = item.icon;
-
-              const isActive =
-                  item.href === "/"
-                      ? pathname === "/"
-                      : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
-
-              return (
-                  <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={closeMobileNavigation}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                          "group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors duration-200",
-                          isActive
-                              ? "bg-primary/10 text-primary"
-                              : "text-muted hover:bg-surface-hover hover:text-foreground"
-                      )}
-                  >
-
-                    <Icon
-                        size={19}
-                        strokeWidth={1.8}
-                        className={cn(
-                            "shrink-0 transition-colors",
-                            isActive
-                                ? "text-primary"
-                                : "text-subtle group-hover:text-foreground"
-                        )}
-                    />
-
-                    <span>{item.label}</span>
-
-                    {isActive && (
-                        <span className="ml-auto size-1.5 rounded-full bg-primary" />
-                    )}
-
-                  </Link>
-              );
-            })}
+            <Suspense fallback={<NavigationLinks onNavigate={closeMobileNavigation} />}>
+              <ActiveNavigationLinks onNavigate={closeMobileNavigation} />
+            </Suspense>
 
           </nav>
 
@@ -266,7 +280,9 @@ export function AppShell({
                 </p>
 
                 <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
-                  {pageTitle}
+                  <Suspense fallback="Weekly Spin">
+                    <CurrentPageTitle />
+                  </Suspense>
                 </h1>
 
               </div>

@@ -6,7 +6,7 @@ import {
     useSyncExternalStore,
 } from "react";
 
-import type { FormEvent } from "react";
+import type {FormEvent} from "react";
 
 import Link from "next/link";
 
@@ -25,7 +25,7 @@ import {
     Users,
 } from "lucide-react";
 
-import { toast } from "sonner";
+import {toast} from "sonner";
 
 import {
     createRandomSpinAction,
@@ -37,10 +37,10 @@ import type {
     WheelParticipant,
 } from "@/features/spins/types/spin.types";
 
-import { LotteryWheel } from
+import {LotteryWheel} from
         "@/features/spins/components/lottery-wheel";
 
-import { getTargetRotation } from
+import {getTargetRotation} from
         "@/features/spins/utils/wheel-rotation";
 
 import {
@@ -53,8 +53,9 @@ import {
     writePendingSpin,
 } from "@/features/spins/utils/pending-spin";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+import {getCryptoService} from "@/lib/crypto";
 
 type SpinPhase =
     | "IDLE"
@@ -78,36 +79,6 @@ const confettiColors = [
     "#60A5FA",
     "#D8B4FE",
 ];
-
-function createRequestId(): string {
-    const cryptoApi = globalThis.crypto;
-
-    // Use the native implementation when available.
-    if (typeof cryptoApi.randomUUID === "function") {
-        return cryptoApi.randomUUID();
-    }
-
-    // Fallback for HTTP environments outside localhost.
-    const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
-
-    // Set UUID version 4.
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-
-    // Set RFC 4122 variant.
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-    const hex = Array.from(bytes, (byte) =>
-        byte.toString(16).padStart(2, "0")
-    ).join("");
-
-    return [
-        hex.slice(0, 8),
-        hex.slice(8, 12),
-        hex.slice(12, 16),
-        hex.slice(16, 20),
-        hex.slice(20, 32),
-    ].join("-");
-}
 
 export function SpinManager({
                                 participants,
@@ -232,7 +203,7 @@ export function SpinManager({
 
                 request = {
                     roundId: selectedRound.id,
-                    requestId: createRequestId(),
+                    requestId: getCryptoService().randomUUID(),
                 };
 
                 // Persist before sending the server request.
@@ -401,7 +372,7 @@ export function SpinManager({
             <header>
                 <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Dices size={21} />
+            <Dices size={21}/>
           </span>
 
                     <h2 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -480,7 +451,7 @@ export function SpinManager({
                         className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                     >
                         Manage rounds
-                        <ArrowRight size={15} />
+                        <ArrowRight size={15}/>
                     </Link>
                 </section>
             )}
@@ -496,7 +467,7 @@ export function SpinManager({
                         className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                     >
                         Manage participants
-                        <ArrowRight size={15} />
+                        <ArrowRight size={15}/>
                     </Link>
                 </section>
             )}
@@ -552,7 +523,7 @@ export function SpinManager({
                             className="animate-spin"
                         />
                     ) : (
-                        <Dices size={19} />
+                        <Dices size={19}/>
                     )}
 
                     {phase === "SAVING"
@@ -573,9 +544,9 @@ export function SpinManager({
                     initial={
                         reducedMotion
                             ? false
-                            : { opacity: 0, y: 12 }
+                            : {opacity: 0, y: 12}
                     }
-                    animate={{ opacity: 1, y: 0 }}
+                    animate={{opacity: 1, y: 0}}
                     transition={{
                         duration: reducedMotion ? 0 : 0.35,
                     }}
@@ -587,7 +558,7 @@ export function SpinManager({
                             className="pointer-events-none absolute inset-0 overflow-hidden"
                         >
                             {Array.from(
-                                { length: 20 },
+                                {length: 20},
                                 (_, index) => (
                                     <motion.span
                                         key={index}
@@ -676,7 +647,7 @@ export function SpinManager({
                             className="mt-5 inline-flex items-center gap-2 text-sm text-primary hover:underline"
                         >
                             View round
-                            <ArrowRight size={15} />
+                            <ArrowRight size={15}/>
                         </Link>
                     </div>
                 </motion.section>
@@ -684,7 +655,7 @@ export function SpinManager({
 
             <section className="surface-card p-5">
                 <div className="flex items-center gap-2">
-                    <Users size={18} className="text-primary" />
+                    <Users size={18} className="text-primary"/>
 
                     <h3 className="text-sm font-semibold text-foreground">
                         Currently eligible participants
@@ -715,7 +686,7 @@ export function SpinManager({
                         }}
                         className="mt-4"
                     >
-                        <RotateCcw size={14} />
+                        <RotateCcw size={14}/>
                         Reset wheel
                     </Button>
                 )}
