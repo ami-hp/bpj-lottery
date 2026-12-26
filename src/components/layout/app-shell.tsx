@@ -1,7 +1,7 @@
 
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
@@ -13,6 +13,7 @@ import {
   History,
   LayoutDashboard,
   Laptop,
+  LoaderCircle,
   Menu,
   Plus,
   Users,
@@ -82,6 +83,34 @@ interface NavigationLinksProps {
   onNavigate: () => void;
 }
 
+function NavigationLinkStatus({
+  isActive,
+  label,
+}: {
+  isActive: boolean;
+  label: string;
+}) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <>
+      <span className="sr-only" aria-live="polite">
+        {pending ? `Loading ${label}` : ""}
+      </span>
+      <span
+        aria-hidden="true"
+        className="ml-auto flex size-4 items-center justify-center"
+      >
+        {pending ? (
+          <LoaderCircle size={15} className="animate-spin text-primary" />
+        ) : isActive ? (
+          <span className="size-1.5 rounded-full bg-primary" />
+        ) : null}
+      </span>
+    </>
+  );
+}
+
 function NavigationLinks({ pathname, onNavigate }: NavigationLinksProps) {
   return navigationItems.map((item) => {
     const Icon = item.icon;
@@ -115,9 +144,7 @@ function NavigationLinks({ pathname, onNavigate }: NavigationLinksProps) {
           )}
         />
         <span>{item.label}</span>
-        {isActive && (
-          <span className="ml-auto size-1.5 rounded-full bg-primary" />
-        )}
+        <NavigationLinkStatus isActive={isActive} label={item.label} />
       </Link>
     );
   });
