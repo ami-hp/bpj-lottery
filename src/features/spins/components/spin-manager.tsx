@@ -99,6 +99,11 @@ export function SpinManager({
     const [selectedRoundId, setSelectedRoundId] =
         useState(rounds[0]?.id ?? "");
 
+    const [selectedParticipantIds, setSelectedParticipantIds] =
+        useState<string[]>(() =>
+            participants.map((participant) => participant.id)
+        );
+
     const [phase, setPhase] =
         useState<SpinPhase>("IDLE");
 
@@ -126,6 +131,14 @@ export function SpinManager({
             (round) => round.id === selectedRoundId
         ) ?? rounds[0];
 
+    const effectiveSelectedParticipantIds =
+        pendingSpin?.participantIds ?? selectedParticipantIds;
+
+    const selectedParticipants = participants.filter(
+        (participant) =>
+            effectiveSelectedParticipantIds.includes(participant.id)
+    );
+
     const isBusy =
         phase === "SAVING" ||
         phase === "SPINNING" ||
@@ -137,12 +150,12 @@ export function SpinManager({
             pendingSpin !== null ||
             (
                 selectedRound !== undefined &&
-                participants.length > 0
+                selectedParticipants.length > 0
             )
         );
 
     const displayedParticipants =
-        wheelRoster ?? participants;
+        wheelRoster ?? selectedParticipants;
 
     function clearResolvedRequest(requestId: string) {
         try {
@@ -196,7 +209,7 @@ export function SpinManager({
             if (!request) {
                 if (
                     !selectedRound ||
-                    participants.length === 0
+                    selectedParticipants.length === 0
                 ) {
                     return;
                 }
@@ -204,6 +217,9 @@ export function SpinManager({
                 request = {
                     roundId: selectedRound.id,
                     requestId: getCryptoService().randomUUID(),
+                    participantIds: selectedParticipants.map(
+                        (participant) => participant.id
+                    ),
                 };
 
                 // Persist before sending the server request.
@@ -316,6 +332,28 @@ export function SpinManager({
         }
 
         setSelectedRoundId(value);
+        setWinner(null);
+        setWheelRoster(null);
+        setRecovered(false);
+        setDrinkName("");
+        setRotation(0);
+        setPhase("IDLE");
+    }
+
+    function handleParticipantToggle(participantId: string) {
+        if (
+            isBusy ||
+            spinLock.current ||
+            pendingSpin
+        ) {
+            return;
+        }
+
+        setSelectedParticipantIds((current) =>
+            current.includes(participantId)
+                ? current.filter((id) => id !== participantId)
+                : [...current, participantId]
+        );
         setWinner(null);
         setWheelRoster(null);
         setRecovered(false);
@@ -508,7 +546,7 @@ export function SpinManager({
                         "The result has been saved."}
 
                     {phase === "IDLE" &&
-                        `${participants.length} eligible participants`}
+                        `${selectedParticipants.length} of ${participants.length} participants selected`}
                 </div>
 
                 <Button
@@ -662,16 +700,62 @@ export function SpinManager({
                     </h3>
                 </div>
 
-                <ul className="mt-4 flex flex-wrap gap-2">
-                    {participants.map((participant) => (
-                        <li
-                            key={participant.id}
-                            className="rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs text-foreground"
-                        >
-                            {participant.name}
-                        </li>
-                    ))}
-                </ul>
+                <p className="mt-2 text-xs leading-5 text-muted">
+                    Check the people who can win this spin. This does not
+                    change their eligibility for future spins.
+                </p>
+
+                <div
+                    role="group"
+                    aria-label="Participants included in this spin"
+                >
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                        {participants.map((participant) => {
+                            const isSelected =
+                                effectiveSelectedParticipantIds.includes(
+                                    participant.id
+                                );
+
+                            return (
+                                <li key={participant.id}>
+                                    <label
+                                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                                            isSelected
+                                                ? "border-primary/30 bg-primary/5 text-foreground"
+                                                : "border-border bg-surface-elevated text-muted"
+                                        } ${
+                                            isBusy || pendingSpin
+                                                ? "cursor-not-allowed opacity-60"
+                                                : "cursor-pointer"
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={isSelected}
+                                            disabled={
+                                                isBusy || Boolean(pendingSpin)
+                                            }
+                                            onChange={() =>
+                                                handleParticipantToggle(
+                                                    participant.id
+                                                )
+                                            }
+                                            className="size-4 accent-primary"
+                                        />
+                                        {participant.name}
+                                    </label>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+
+                {participants.length > 0 &&
+                    selectedParticipants.length === 0 && (
+                        <p role="status" className="mt-3 text-xs text-warning">
+                            Select at least one participant to spin.
+                        </p>
+                    )}
 
                 {!isBusy && phase === "RESULT" && !pendingSpin && (
                     <Button

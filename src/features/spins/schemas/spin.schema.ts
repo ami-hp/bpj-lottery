@@ -13,6 +13,15 @@ export const createSpinSchema = z.object({
     requestId: z
         .string()
         .uuid("A valid request ID is required."),
+
+    participantIds: z
+        .array(idSchema)
+        .min(1, "Select at least one participant.")
+        .refine(
+            (ids) => new Set(ids).size === ids.length,
+            "Participants must be unique."
+        )
+        .optional(),
 });
 
 const drinkNameSchema = z.preprocess(

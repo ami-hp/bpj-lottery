@@ -14,6 +14,9 @@ import { roundRepository } from
 import { spinRepository } from
         "@/features/spins/repositories/spin.repository";
 
+import { selectSpinParticipants } from
+        "@/features/spins/utils/select-spin-participants";
+
 import type {
     CreateSpinInput,
     DeleteSpinInput,
@@ -86,13 +89,20 @@ export async function createRandomSpin(
                     );
                 }
 
-                const participants =
+                const activeParticipants =
                     await participantRepository.findActiveForSpin(tx);
+
+                const participants = selectSpinParticipants(
+                    activeParticipants,
+                    input.participantIds
+                );
 
                 if (participants.length === 0) {
                     throw new AppError(
                         "NO_ACTIVE_PARTICIPANTS",
-                        "There are no active participants."
+                        input.participantIds
+                            ? "None of the selected participants are active."
+                            : "There are no active participants."
                     );
                 }
 
