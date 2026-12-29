@@ -61,29 +61,63 @@ The production start script runs the generated standalone server and listens on 
 
 ## Deploy with Docker and NGINX
 
-The production setup builds a minimal standalone Next.js image, runs database migrations before the app starts, and puts NGINX in front of the app. SQLite data is stored in a named Docker volume and is retained when containers are replaced. You need Docker Engine with the Compose plugin.
+The production setup builds a standalone Next.js image, applies database migrations, and routes requests through NGINX. SQLite data is stored in a named Docker volume so it survives container updates. This deployment requires Docker Engine with the Compose plugin installed and running.
 
-1. Start the app and NGINX:
+### First deployment
+
+1. Clone the repository and enter its directory:
+
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+   cd YOUR_REPOSITORY
+   ```
+
+2. (Optional) Create a `.env` file in the project root to configure the published HTTP port and application time zone. The defaults are shown below:
+
+   ```dotenv
+   HTTP_PORT=7404
+   APP_TIME_ZONE=UTC
+   ```
+
+   Set `APP_TIME_ZONE` to an [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), for example `America/New_York`. The `.env` file is read by Docker Compose and should not contain secrets for this setup.
+
+3. Build the production images, run migrations, and start the services:
 
    ```bash
    docker compose up --build -d
    ```
 
-2. Open [http://localhost:7404](http://localhost:7404). NGINX publishes host port `7404` by default. To use a different host port, set `HTTP_PORT` in a Compose `.env` file, for example `HTTP_PORT=8080`.
+4. Check that the services are running and healthy:
 
-3. Optional: set `APP_TIME_ZONE` in the same `.env` file to an IANA time zone such as `America/New_York`. It defaults to `UTC`.
+   ```bash
+   docker compose ps
+   docker compose logs --tail=100 app nginx
+   ```
 
-The app container is not published directly to the host; requests go through NGINX. The included NGINX configuration serves HTTP only, so terminate TLS at a trusted load balancer or configure HTTPS for your deployment. This setup runs one app instance because SQLite requires shared, reliable file locking; do not scale the app to multiple replicas or place its database on a network filesystem.
+5. Open [http://localhost:7404](http://localhost:7404). From another machine, replace `localhost` with the deployment host's address; allow the configured `HTTP_PORT` through its firewall. If the port is already in use, change `HTTP_PORT` in `.env` (for example, to `8080`) and rerun `docker compose up -d`.
 
-To back up the SQLite database, stop the app before copying it so its database file is consistent:
+### Updating and operating
 
-```bash
-docker compose stop app
-docker compose cp app:/app/data/weekly-spin.db ./weekly-spin-backup.db
-docker compose start app
-```
+- To deploy a newer version, pull the changes and rebuild/restart the services:
 
-Migrations run automatically on `docker compose up`; the one-shot migration service must complete successfully before the app starts.
+  ```bash
+  git pull
+  docker compose up --build -d
+  ```
+
+  Database migrations run automatically before the app starts. Check `docker compose ps` and the service logs if the app does not become healthy.
+
+- To stop the deployment while retaining its database, run `docker compose down`. Start it again with `docker compose up -d`. Do not add `-v` to `down` unless you intend to delete the database volume and its data.
+
+- Back up the SQLite database periodically. Stop the app before copying the file, then restart it:
+
+  ```bash
+  docker compose stop app
+  docker compose cp app:/app/data/weekly-spin.db ./weekly-spin-backup.db
+  docker compose start app
+  ```
+
+The app container is not published directly to the host; requests go through NGINX. The included NGINX configuration serves HTTP only. For a public deployment, terminate TLS at a trusted load balancer or configure HTTPS in front of NGINX, and use the resulting HTTPS address. Run one app instance only: SQLite needs reliable file locking, so do not scale the app to multiple replicas or place its database on a network filesystem.
 
 ## Useful commands
 
