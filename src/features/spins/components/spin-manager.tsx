@@ -17,7 +17,7 @@ import {
 
 import {
     ArrowRight,
-    Coffee,
+    Gift,
     Dices,
     LoaderCircle,
     RotateCcw,
@@ -392,12 +392,12 @@ export function SpinManager({
             setWinner(result.data);
             setDrinkName(result.data.drinkName ?? "");
 
-            toast.success("Drink information updated.");
+            toast.success("Gift information updated.");
         } catch (error) {
-            console.error("Drink update failed:", error);
+            console.error("Gift update failed:", error);
 
             toast.error(
-                "Unable to update drink information."
+                "Unable to update gift information."
             );
         } finally {
             drinkLock.current = false;
@@ -419,7 +419,7 @@ export function SpinManager({
                 </div>
 
                 <p className="mt-2 text-sm text-muted">
-                    Spin to find out who is buying the drinks.
+                    Spin to find out who is bringing the gift.
                 </p>
             </header>
 
@@ -650,12 +650,12 @@ export function SpinManager({
                                 htmlFor="winner-drink"
                                 className="flex items-center gap-2 text-sm font-medium text-foreground"
                             >
-                                <Coffee
+                                <Gift
                                     size={16}
                                     className="text-primary"
                                 />
 
-                                Drink name (optional)
+                                Gift name (optional)
                             </label>
 
                             <Input
@@ -663,7 +663,7 @@ export function SpinManager({
                                 value={drinkName}
                                 maxLength={80}
                                 disabled={savingDrink}
-                                placeholder="e.g. Latte"
+                                placeholder="e.g. Gift card"
                                 onChange={(event) =>
                                     setDrinkName(event.target.value)
                                 }
@@ -676,7 +676,7 @@ export function SpinManager({
                             >
                                 {savingDrink
                                     ? "Saving..."
-                                    : "Save drink"}
+                                    : "Save gift"}
                             </Button>
                         </form>
 

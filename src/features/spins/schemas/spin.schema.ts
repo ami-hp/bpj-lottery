@@ -38,7 +38,7 @@ const drinkNameSchema = z.preprocess(
     z
         .string()
         .trim()
-        .max(80, "Drink name cannot exceed 80 characters.")
+        .max(80, "Gift name cannot exceed 80 characters.")
         .nullable()
         .transform((value) => value?.normalize("NFC") ?? null)
 );

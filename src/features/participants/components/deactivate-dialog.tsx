@@ -116,7 +116,7 @@ export function DeactivateDialog({
                             Historical records are safe.
                         </strong>
                         {" "}
-                        Previous wins and drink records will remain
+                        Previous wins and gift records will remain
                         unchanged. You can reactivate this participant later.
                     </p>
 

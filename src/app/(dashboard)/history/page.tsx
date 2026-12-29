@@ -6,7 +6,7 @@ import {
     ArrowLeft,
     ArrowRight,
     CalendarDays,
-    Coffee,
+    Gift,
     History,
     Search,
     Trophy,
@@ -110,7 +110,7 @@ export default async function HistoryPage({
                 </div>
 
                 <p className="mt-2 text-sm text-muted">
-                    Browse previous winners and manage drink records.
+                    Browse previous winners and manage gift records.
                 </p>
             </section>
 
@@ -141,7 +141,7 @@ export default async function HistoryPage({
                                 id="history-search"
                                 name="q"
                                 defaultValue={filters.q}
-                                placeholder="Winner, drink, or round..."
+                                placeholder="Winner, gift, or round..."
                                 maxLength={100}
                                 className="pl-9"
                             />
@@ -180,7 +180,7 @@ export default async function HistoryPage({
                             htmlFor="history-drink"
                             className="text-xs font-medium text-muted"
                         >
-                            Drink status
+                            Gift status
                         </label>
 
                         <select
@@ -191,10 +191,10 @@ export default async function HistoryPage({
                         >
                             <option value="all">All results</option>
                             <option value="recorded">
-                                Drink recorded
+                                Gift recorded
                             </option>
                             <option value="missing">
-                                Drink missing
+                                Gift missing
                             </option>
                         </select>
                     </div>
@@ -284,7 +284,7 @@ export default async function HistoryPage({
               </span>
 
                             <span className="text-xs font-semibold text-muted">
-                Drink
+                Gift
               </span>
 
                             <span className="min-w-28 text-right text-xs font-semibold text-muted">
@@ -332,12 +332,12 @@ export default async function HistoryPage({
 
                                     <div className="min-w-0 space-y-1">
                     <span className="block text-xs text-subtle lg:hidden">
-                      Drink
+                      Gift
                     </span>
 
                                         {spin.drinkName ? (
                                             <span className="inline-flex max-w-full items-start gap-2 text-sm text-foreground">
-                        <Coffee
+                        <Gift
                             size={16}
                             className="mt-0.5 shrink-0 text-primary"
                         />
@@ -348,7 +348,7 @@ export default async function HistoryPage({
                       </span>
                                         ) : (
                                             <span className="inline-flex rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
-                        Not recorded
+                        Gift not recorded
                       </span>
                                         )}
                                     </div>

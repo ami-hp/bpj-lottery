@@ -183,7 +183,7 @@ export function RoundFormDialog({
 
                         <Input
                             id="round-title"
-                            placeholder="e.g. Friday Drinks"
+                            placeholder="e.g. Friday Gifts"
                             maxLength={80}
                             autoComplete="off"
                             aria-invalid={Boolean(errors.title)}
@@ -219,7 +219,7 @@ export function RoundFormDialog({
 
                             <p className="text-xs leading-6 text-muted">
                                 Changing a round title will not modify its
-                                historical spins, winners, or drink records.
+                                historical spins, winners, or gift records.
                             </p>
 
                         </div>

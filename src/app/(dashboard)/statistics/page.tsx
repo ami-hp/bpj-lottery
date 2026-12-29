@@ -7,7 +7,7 @@ import {
     ArrowRight,
     ChartNoAxesCombined,
     CircleCheck,
-    Coffee,
+    Gift,
     Disc3,
     Trophy,
     Users,
@@ -157,10 +157,10 @@ async function StatisticsContent() {
                 />
 
                 <MetricCard
-                    label="Recorded drinks"
+                    label="Recorded gifts"
                     value={statistics.recordedDrinks}
-                    description={`${statistics.missingDrinks} spins without a drink.`}
-                    icon={Coffee}
+                    description={`${statistics.missingDrinks} spins without a gift.`}
+                    icon={Gift}
                 />
             </section>
 
@@ -320,15 +320,15 @@ async function StatisticsContent() {
                         )}
                     </article>
 
-                    {/* Drink coverage */}
+                    {/* Gift coverage */}
 
                     <article className="surface-card p-5 sm:p-6">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-semibold text-foreground">
-                                Drink records
+                                Gift records
                             </h3>
 
-                            <Coffee
+                            <Gift
                                 size={19}
                                 className="text-primary"
                             />
@@ -342,13 +342,13 @@ async function StatisticsContent() {
 
                         <p className="mt-2 text-xs text-muted">
                             {statistics.recordedDrinks} of{" "}
-                            {statistics.totalSpins} spins have a drink recorded.
+                            {statistics.totalSpins} spins have a gift recorded.
                         </p>
 
                         <div className="mt-4">
                             <DistributionBar
                                 value={statistics.drinkCoverage}
-                                label="Spins with a recorded drink"
+                                label="Spins with a recorded gift"
                             />
                         </div>
 
@@ -379,7 +379,7 @@ async function StatisticsContent() {
                                 href="/history?drink=missing"
                                 className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline"
                             >
-                                Complete missing drink records
+                                Complete missing gift records
                                 <ArrowRight size={14} />
                             </Link>
                         )}
@@ -387,35 +387,35 @@ async function StatisticsContent() {
                 </div>
             </section>
 
-            {/* Popular drinks */}
+            {/* Popular gifts */}
 
             <section className="surface-card p-5 sm:p-6">
                 <header className="mb-6">
                     <div className="flex items-center gap-2">
-                        <Coffee
+                        <Gift
                             size={18}
                             className="text-primary"
                         />
 
                         <h3 className="text-base font-semibold text-foreground">
-                            Most popular drinks
+                            Most popular gifts
                         </h3>
                     </div>
 
                     <p className="mt-1 text-xs text-muted">
-                        Top five drinks by number of recorded spins.
+                        Top five gifts by number of recorded spins.
                     </p>
                 </header>
 
                 {statistics.popularDrinks.length === 0 ? (
                     <div className="flex min-h-36 flex-col items-center justify-center rounded-xl border border-dashed border-border p-5 text-center">
-                        <Coffee
+                        <Gift
                             size={26}
                             className="text-muted"
                         />
 
                         <p className="mt-3 text-sm text-muted">
-                            No drinks have been recorded yet.
+                            No gifts have been recorded yet.
                         </p>
                     </div>
                 ) : (
@@ -428,7 +428,7 @@ async function StatisticsContent() {
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Coffee size={17} />
+                      <Gift size={17} />
                     </span>
 
                                         <p className="break-all text-sm font-semibold text-foreground">
@@ -443,12 +443,12 @@ async function StatisticsContent() {
 
                                 <DistributionBar
                                     value={drink.share}
-                                    label={`${drink.name} share of recorded drinks`}
+                                    label={`${drink.name} share of recorded gifts`}
                                 />
 
                                 <p className="text-xs text-muted">
                                     {formatPercentage(drink.share)} of
-                                    recorded drinks
+                                    recorded gifts
                                 </p>
                             </div>
                         ))}

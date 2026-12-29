@@ -75,13 +75,13 @@ export default async function DashboardPage() {
                         <br />
 
                         <span className="text-primary">
-              drink run memorable.
+              gift exchange memorable.
             </span>
                     </h2>
 
                     <p className="mt-4 max-w-xl text-sm leading-7 text-muted sm:text-base">
                         Bring your crew together, spin the wheel, and
-                        discover who is treating everyone this week.
+                        discover who is bringing a gift this week.
                         Every winner becomes part of your history.
                     </p>
 
@@ -239,7 +239,7 @@ export default async function DashboardPage() {
                                         <p className="mt-1 truncate text-xs text-muted">
                                             {spin.round.title ?? "Untitled round"}
                                             {" · "}
-                                            {spin.drinkName ?? "Drink not recorded"}
+                                            {spin.drinkName ?? "Gift not recorded"}
                                         </p>
 
                                     </div>
@@ -339,7 +339,7 @@ export default async function DashboardPage() {
                 </span>
 
                 <span className="mt-1 block text-xs leading-5 text-muted">
-                  Let the lottery decide who buys the drinks.
+                  Let the lottery decide who brings the gift.
                 </span>
               </span>
 

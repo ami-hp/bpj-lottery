@@ -143,7 +143,7 @@ export function RoundStatusControls({
 
                             <AlertDialogDescription className="text-sm leading-6 text-muted">
                                 {isActive
-                                    ? "This round will no longer accept new spins. All existing winners and drink records will remain unchanged."
+                                    ? "This round will no longer accept new spins. All existing winners and gift records will remain unchanged."
                                     : "This round will become active again and will accept additional spins. All historical results will remain unchanged."}
                             </AlertDialogDescription>
 

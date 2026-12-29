@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
-    Coffee,
+    Gift,
     LoaderCircle,
     Pencil,
     Plus,
@@ -81,7 +81,7 @@ export function EditDrinkDialog({
 
         if (normalizedValue.length > 80) {
             setErrorMessage(
-                "Drink name cannot exceed 80 characters."
+                "Gift name cannot exceed 80 characters."
             );
 
             return;
@@ -113,19 +113,19 @@ export function EditDrinkDialog({
 
             toast.success(
                 result.data.drinkName
-                    ? "Drink information saved."
-                    : "Drink information cleared."
+                    ? "Gift information saved."
+                    : "Gift information cleared."
             );
 
             setOpen(false);
         } catch (error) {
-            console.error("Drink update failed:", error);
+            console.error("Gift update failed:", error);
 
             setErrorMessage(
-                "Unable to update the drink. Please try again."
+                "Unable to update the gift. Please try again."
             );
 
-            toast.error("Unable to save drink information.");
+            toast.error("Unable to save gift information.");
         } finally {
             submitting.current = false;
             setIsPending(false);
@@ -141,7 +141,7 @@ export function EditDrinkDialog({
                 <Button
                     variant="outline"
                     size="sm"
-                    aria-label={`Edit drink for ${winnerName}`}
+                    aria-label={`Edit gift for ${winnerName}`}
                 >
                     {drinkName ? (
                         <Pencil size={14} />
@@ -149,23 +149,23 @@ export function EditDrinkDialog({
                         <Plus size={14} />
                     )}
 
-                    {drinkName ? "Edit drink" : "Add drink"}
+                    {drinkName ? "Edit gift" : "Add gift"}
                 </Button>
             </DialogTrigger>
 
             <DialogContent>
                 <div className="mb-6 flex items-start gap-3 pr-7">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Coffee size={21} />
+            <Gift size={21} />
           </span>
 
                     <div className="space-y-1">
                         <DialogTitle className="text-lg font-semibold text-foreground">
-                            Record the drink
+                            Record the gift
                         </DialogTitle>
 
                         <DialogDescription className="text-sm leading-6 text-muted">
-                            Update the drink purchased by {winnerName}.
+                            Update the gift brought by {winnerName}.
                             The original winner and winning date will
                             remain unchanged.
                         </DialogDescription>
@@ -183,7 +183,7 @@ export function EditDrinkDialog({
                                 htmlFor={inputId}
                                 className="text-sm font-medium text-foreground"
                             >
-                                Drink name
+                                Gift name
                             </label>
 
                             <span className="text-xs tabular-nums text-muted">
@@ -197,7 +197,7 @@ export function EditDrinkDialog({
                             maxLength={80}
                             disabled={isPending}
                             autoComplete="off"
-                            placeholder="e.g. Cappuccino"
+                            placeholder="e.g. Gift card"
                             aria-invalid={Boolean(errorMessage)}
                             aria-describedby={
                                 errorMessage ? errorId : undefined
@@ -218,7 +218,7 @@ export function EditDrinkDialog({
                             </p>
                         ) : (
                             <p className="text-xs leading-5 text-muted">
-                                Leave empty to remove the recorded drink.
+                                Leave empty to remove the recorded gift.
                             </p>
                         )}
                     </div>
@@ -231,7 +231,7 @@ export function EditDrinkDialog({
                             onClick={() => setValue("")}
                             className="text-danger hover:text-danger"
                         >
-                            Clear drink
+                            Clear gift
                         </Button>
                     )}
 
