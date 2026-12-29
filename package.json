@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "typecheck": "npx tsc --noEmit",
-    "dev": "next dev --hostname 192.168.50.199",
-    "build": "next build",
-    "start": "next start --hostname 192.168.50.199",
+    "dev": "next dev --hostname localhost",
+    "build": "next build && node scripts/prepare-standalone.mjs",
+    "start": "node .next/standalone/server.js",
     "lint": "eslint",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
   },

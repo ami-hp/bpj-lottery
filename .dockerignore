@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+src/generated/prisma
+.env*
+!.env.example
+*.db
+*.db-*
+*.tsbuildinfo
+npm-debug.log*

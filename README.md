@@ -52,12 +52,38 @@ Weekly Spin does not require Visual Studio or the Visual Studio SDK. If you need
 6. Start the development server on your computer:
 
    ```bash
-   npx next dev --hostname localhost
+   npm run dev
    ```
 
    Open [http://localhost:3000](http://localhost:3000). Stop the server with `Ctrl+C`.
 
-> The `dev` and `start` npm scripts in `package.json` currently bind to the private IP address `192.168.50.199`. The command above uses `localhost` instead, so it works without that particular network address.
+The production start script runs the generated standalone server and listens on all network interfaces so it can accept requests from a container network. To bind to localhost for local production testing, set `HOSTNAME=localhost` before running `npm run start`.
+
+## Deploy with Docker and NGINX
+
+The production setup builds a minimal standalone Next.js image, runs database migrations before the app starts, and puts NGINX in front of the app. SQLite data is stored in a named Docker volume and is retained when containers are replaced. You need Docker Engine with the Compose plugin.
+
+1. Start the app and NGINX:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+2. Open [http://localhost:7404](http://localhost:7404). NGINX publishes host port `7404` by default. To use a different host port, set `HTTP_PORT` in a Compose `.env` file, for example `HTTP_PORT=8080`.
+
+3. Optional: set `APP_TIME_ZONE` in the same `.env` file to an IANA time zone such as `America/New_York`. It defaults to `UTC`.
+
+The app container is not published directly to the host; requests go through NGINX. The included NGINX configuration serves HTTP only, so terminate TLS at a trusted load balancer or configure HTTPS for your deployment. This setup runs one app instance because SQLite requires shared, reliable file locking; do not scale the app to multiple replicas or place its database on a network filesystem.
+
+To back up the SQLite database, stop the app before copying it so its database file is consistent:
+
+```bash
+docker compose stop app
+docker compose cp app:/app/data/weekly-spin.db ./weekly-spin-backup.db
+docker compose start app
+```
+
+Migrations run automatically on `docker compose up`; the one-shot migration service must complete successfully before the app starts.
 
 ## Useful commands
 
@@ -66,7 +92,8 @@ Weekly Spin does not require Visual Studio or the Visual Studio SDK. If you need
 | `npm run typecheck` | Check TypeScript types. |
 | `npm run lint` | Run ESLint. |
 | `npm run build` | Create a production build. |
-| `npx next start --hostname localhost` | Run the production build locally after `npm run build`. |
+| `npm run start` | Run the standalone production build after `npm run build`. |
+| `npm run db:deploy` | Apply committed migrations to a production database. |
 | `npm run db:studio` | Open Prisma Studio to view and edit local database records. |
 
 The SQLite database is stored in `dev.db`; keep a copy if you need to preserve local data. The seed command is for development only and refuses to run when `NODE_ENV` is set to `production`.
