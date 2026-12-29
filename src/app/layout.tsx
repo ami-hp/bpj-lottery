@@ -1,10 +1,17 @@
 
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Vazirmatn } from "next/font/google";
 
 import { AppProviders } from "@/components/providers/app-providers";
 
 import "./globals.css";
+
+const vazirmatn = Vazirmatn({
+    subsets: ["arabic", "latin"],
+    variable: "--font-vazirmatn",
+    display: "swap",
+});
 
 export const metadata: Metadata = {
     title: {
@@ -36,7 +43,7 @@ export default function RootLayout({
                                        children,
                                    }: Readonly<RootLayoutProps>) {
     return (
-        <html lang="en">
+        <html lang="en" className={vazirmatn.variable}>
         <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <AppProviders>{children}</AppProviders>
         </body>
